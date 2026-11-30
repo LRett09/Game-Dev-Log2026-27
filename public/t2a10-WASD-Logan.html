@@ -35,7 +35,7 @@ function myCheckHit(){
       myScore -= 1
    }   
    
-   if ( myHitOther('myImg01','myImg03') ){
+   if ( myHitOther('myImg01','myImg04') ){
        //alert('you lose')
       document.getElementById('myImg01').style.left = '20px'
       document.all.myText01.value = 'You hit myImg03'  
@@ -51,7 +51,7 @@ function myCheckHit(){
 
    // YOU WIN and go to next level!
 
-   if ( myHitOther('myImg01','myImg04') ){
+   if ( myHitOther('myImg01','myImg03') ){
       document.all.myText01.value = 'You hit myImg04 and you win the game!'  
        alert('You Win, now go to the next level')
       document.getElementById('myImg01').style.left = '20px'
@@ -97,7 +97,7 @@ function myCheckHit(){
 
 <h1 align=center><font color=Yellow>T2A25 WASD Score</font></h1>
 
-<input id="myText01" type=text value="" size=50 placeholder="Feedback here"><br>
+<input id="myText01" type=text value="" size=50 placeholder="Move to see score"><br>
 
 <input type=button value="Auto Background Left" onclick="{
   clearInterval(myClock)
