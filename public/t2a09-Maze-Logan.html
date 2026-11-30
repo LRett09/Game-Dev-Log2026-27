@@ -40,9 +40,13 @@ function myCheckHit(){
        //alert('you lose')
       document.getElementById('myImg01').style.left = '20px'
    }   
+
+   if ( myHitOther('myImg03', 'myImg04') ){
+      alert('The t-shirt lost')
+      document.getElementById('myImg04').style.left = '800px'
+      document.getElementById('myImg04').style.top = '400px'
+   }
    
-
-
    // YOU WIN and go to next level!
 
    if ( myHitOther('myImg01','myImg04') ){
@@ -55,11 +59,7 @@ function myCheckHit(){
 
 }
 
-
 </script>
-
-
-
 
 <input type=button value="Auto Background Left" onclick="{
   clearInterval(myClock)
@@ -81,10 +81,17 @@ function myCheckHit(){
 <input type=button value="Down" onTouchStart="{this.click(); event.preventDefault();}" onclick="{
   document.getElementById('myImg01').style.top = parseInt(document.getElementById('myImg01').style.top) + 10 + 'px'
   myCheckHit()     // checks for all collisions
+}"><br>
+
+<input type=button value="Send t-shirt up" onclick="{
+   document.getElementById('myImg04').style.top = parseInt(document.getElementById('myImg04').style.top) + 10 + 'px'
+   myCheckHit()
+}">
+
+<input type=button value="Send t-shirt right" onclick="{
+   document.getElementById('myImg04').style.left = parseInt(document.getElementById('myImg04').style.left) - 10 + 'px'
+   myCheckHit()
 }"><br><br>
-
-
-
 
 <img id="myImg01" src="myImage01.jpg"  style="position:absolute; width:100px; height:80px; left: 50px; top:190px;">
 <img id="myImg02" src="myImage02.jpg"  style="position:absolute; width:10px; height:200px; left:350px; top:90px;">
