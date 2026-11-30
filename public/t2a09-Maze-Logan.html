@@ -46,6 +46,12 @@ function myCheckHit(){
       document.getElementById('myImg04').style.left = '800px'
       document.getElementById('myImg04').style.top = '400px'
    }
+
+   if ( myHitOther('myImg02', 'myImg04') ){
+      alert('The t-shirt won')
+      document.getElementById('myImg04').style.left = '800px'
+      document.getElementById('myImg04').style.top = '400px'
+   }
    
    // YOU WIN and go to next level!
 
