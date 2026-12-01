@@ -3,7 +3,7 @@
       document.getElementById('myImg01').style.top = parseInt(document.getElementById('myImg01').style.top) + myJump + 'px'
 
       myDoGravity()
-      myMoveBack()
+      myMoveBack();       clearInterval(myClock)
 }">
 
 <h1 align=center><font color=red>T2A29 Birdy Flap</font></h1>
@@ -70,10 +70,21 @@ function myCheckHit(){
        //alert('you lose')
       document.getElementById('myImg01').style.left = '20px'
       document.getElementById('myImg01').style.top = '60px'
+   } 
+
+   if ( myHitOther('myImg01','myBarrier01') ){
+       //alert('you lose')
+      document.getElementById('myImg01').style.left = '20px'
+      document.getElementById('myImg01').style.top = '60px'
+   }   
+
+   if ( myHitOther('myImg01','myBarrier02') ){
+       //alert('you lose')
+      document.getElementById('myImg01').style.left = '20px'
+      document.getElementById('myImg01').style.top = '60px'
    }   
 
   function myMoveBack() {
-      clearInterval(myClock)
   let myTemp = '100px 0px'
   myClock = setInterval(function(){
       myGlobalX -= 2
@@ -113,4 +124,7 @@ function myCheckHit(){
 <img id="myImg01" src="myImage01.jpg"  style="position:absolute; width:100px; height:80px; left: 50px; top:190px;">
 <img id="myImg02" src="myBullet02.png"  style="position:absolute; width:30px; height:200px; left:350px; top:50px;">
 <img id="myImg03" src="myBullet02.png"  style="position:absolute; width:30px; height:200px; left:350px; top:500px;">
-<img id="myImg04" src="myImage03.png"  style="position:absolute; width:100px; height:80px; left:800px; top:400px;">
+<img id="myImg04" src="myImage03.png"  style="position:absolute; width:100px; height:80px; left:1500px; top:400px;">
+
+<img id="myBarrier01" src="myBullet02.png"  style="position:absolute; width:30px; height:200px; left:1000px; top:100px;">
+<img id="myBarrier02" src="myBullet02.png"  style="position:absolute; width:30px; height:200px; left:1000px; top:600px;">
