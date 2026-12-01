@@ -15,17 +15,8 @@
   document.getElementById('myDiv01').innerHTML = myTemp
   }
   
-      function myCheckDuplicates() {
-  let myCounted = []
-
-  for (let myLoop = 0; myLoop < myMax; myLoop++) {
-    if (myCounted.includes(myCards[myLoop])) {
-      continue
-    }
-
-    for (let myCheck = myLoop + 1; myCheck < myMax; myCheck++) {
-
-     function myCheckDuplicates() {
+      
+function myCheckDuplicates() {
   let myCounted = []
 
   for (let myLoop = 0; myLoop < myMax; myLoop++) {
@@ -55,10 +46,19 @@
     `
   }
 }
+
+
+  document.getElementById('myScore').innerHTML = 'Score: ' + myScore
+
+  if (myScore >= 10) {
+    myGameOver = true
+    document.body.innerHTML = `
+      <h1 style="color:red; text-align:center;">SYSTEM FAILURE</h1>
+      <h2 style="text-align:center;">TOO MANY DUPLICATES DETECTED</h2>
+      <h1 style="text-align:center;">ERROR 10x</h1>
+    `
   }
-}
-  }
-  
+
 </script>
 
 <h2>Get points by getting duplicate numbers. Not working right now im trying to fix it</h2>
