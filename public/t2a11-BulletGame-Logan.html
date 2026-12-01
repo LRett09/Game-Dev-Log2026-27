@@ -98,9 +98,17 @@ function myCheckHit(){
       document.getElementById('myImg01').style.top = parseInt(document.getElementById('myImg01').style.top) + 10 + 'px'
    }  
 
-   // put more here
+   if (event.key == 's') {   // w = go up
+      document.getElementById('myImg01').style.top = parseInt(document.getElementById('myImg01').style.top) - 10 + 'px'
+   } 
 
+   if (event.key == 'a') {   // a = go left
+      document.getElementById('myImg01').style.left = parseInt(document.getElementById('myImg01').style.top) - 10 + 'px'
+   }
 
+   if (event.key == 'r') {   // r = switch bullet
+      (if myShooting == 1) {myShooting = 2} else {myShooting = 1}
+   } 
 
   myCheckHit()     // checks for all collisions
 }">
