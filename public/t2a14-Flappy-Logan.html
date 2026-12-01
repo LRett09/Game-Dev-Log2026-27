@@ -108,8 +108,8 @@ function myCheckHit(){
   myCheckHit()     // checks for all collisions
 }">
 
-<input type=button value="Down" onTouchStart="{this.click(); event.preventDefault();}" onclick="{
-  document.getElementById('myImg01').style.top = parseInt(document.getElementById('myImg01').style.top) + 10 + 'px'
+<input type=button value="Jump" onTouchStart="{this.click(); event.preventDefault();}" onclick="{
+  document.getElementById('myImg01').style.top = parseInt(document.getElementById('myImg01').style.top) - 15 + 'px'
   myCheckHit()     // checks for all collisions
 }"><br><br>
 
