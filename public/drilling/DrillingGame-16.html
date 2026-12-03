@@ -938,13 +938,15 @@
     // ============================================================
     const PATCH_NOTES = [
 		{
-			version: 'v1.6', date: '2026-11-24',
+			version: 'v1.6', date: '2026-12-3',
 			changes: [
 				'Fixed how some modules work, making sure bonuses are applied correctly',
 				'Power loss and heat gain modifiers now stack properly',
 				'Reduced the amount of speed gain you get for upgrading the laboratory',
 				'Reduced the cost to upgrade your drill space',
 				'You can now reset your save data to fully restart with nothing. Yay!',
+				'Updated the max resources button in dev mode',
+				'Added in a new tier of upgrades focused around making the end game feel more manageable',
 				]
 				},
 		{
@@ -1120,14 +1122,7 @@
 	function rollFree() { return Math.random() < gameState.mods.freeItemChance; }   // 0.15 = 15% true
 	function getShopItemPrice(item) { return item.free ? 0 : item.info.price; }
 
-    // When you drill back down to a shop that Surface Sample pulled you above, it reopens.
-    // Items you already bought stay sold. Each item you did NOT buy has this chance (0 to 1)
-    // of being swapped for something new. 0 = shop stays exactly the same, 1 = all unsold items reroll.
     const SHOP_REVISIT_REROLL_CHANCE = 0.25;
-
-    // Shop timer: a shop closes by itself after this many REAL seconds with no purchase.
-    // Every purchase gives you the full time again. It stops counting while the main menu is open.
-    // (This stops the Laboratory, which runs in real time, from being farmed by leaving a shop open.)
     const SHOP_TIME_LIMIT = 120;
 
     // Workshop price = base x growth^tier x (1 + depth / DIVISOR)^EXPONENT
@@ -1138,14 +1133,13 @@
 
     // Refinery (found abandoned at REFINERY_UNLOCK_DEPTH, turns Ore into Alloys)
     // One "batch" = pay REFINERY_ORE_COST Ore, then wait REFINERY_BASE_CYCLE seconds (using power the whole time) to get alloys.
-    // These numbers are first guesses: change them to balance the refinery.
-    const REFINERY_UNLOCK_DEPTH   = 5500;    // you get the refinery for free when you reach this depth (each run)
-    const REFINERY_BASE_CYCLE     = 25;      // seconds per batch before any upgrades
-    const REFINERY_MIN_CYCLE      = 6;       // upgrades can never make a batch faster than this
-    const REFINERY_BASE_POWER     = 2;       // Power per second the refinery uses while smelting (before upgrades)
-    const REFINERY_MIN_POWER_PCT  = 0.15;    // the refinery stalls when Power is below this share of Max Power, so it can't drain you to zero
-    const REFINERY_ORE_COST       = 3000;    // Ore per batch at REFINERY_UNLOCK_DEPTH (it rises with depth, see getRefineryDepthMult)
-    const REFINERY_DEPTH_EXPONENT = 1.5;     // how fast Ore costs (batches and upgrades) climb with depth
+    const REFINERY_UNLOCK_DEPTH   = 5500;
+    const REFINERY_BASE_CYCLE     = 25;
+    const REFINERY_MIN_CYCLE      = 6; 
+    const REFINERY_BASE_POWER     = 2;
+    const REFINERY_MIN_POWER_PCT  = 0.15; 
+    const REFINERY_ORE_COST       = 3000;  
+    const REFINERY_DEPTH_EXPONENT = 1.5;    
     // Refinery upgrades, bought with Ore from the refinery panel. They reset when you ascend.
     // cost = price of tier 1 at the unlock depth, growth = how much the price multiplies per tier.
     const REFINERY_UPGRADES = {
@@ -1153,6 +1147,9 @@
         speed: { name: 'Rapid Smelting',    icon: '⏩', cost: 30000, growth: 2.0, maxTier: 5, effect: '-2s per batch' },
         yield: { name: 'Alloy Yield',       icon: '🔩', cost: 40000, growth: 2.2, maxTier: 4, effect: '+1 Alloy per batch' },
     };
+	
+	// Crew space
+	const CREW_SPACE = 0;
 	
 	// ============================================================
     //  DRONES (unlocked at DRONE_UNLOCK_DEPTH, built with Alloys)
@@ -1271,6 +1268,11 @@
                               { space: 3, cost: 8,  housing: 4 },
                               { space: 4, cost: 20, housing: 6 } ],
                     desc: l => `+${l.housing} drone housing space.` },
+		housing: { name: 'Crew Housing',   icon: '👷', color: 'orange',
+           levels: [ { space: 2, cost: 4,  crewSpace: 1 },
+                     { space: 2, cost: 16, crewSpace: 2 },
+                     { space: 3, cost: 30, crewSpace: 4 } ],
+           desc: l => `Room for ${l.crewSpace} crewmate${l.crewSpace === 1 ? '' : 's'}.` },
     };
 
 
@@ -1347,8 +1349,8 @@
         'G3': { name: 'Protective Barrier',    cost: 400000,   effect: 'More failure reduction',                prereq: 'F3', minDepth: 8000,  bonus: { failureReduction: 0.3, eventResist: 0.25 } },
         // Tier H - Run Building
 		'H1': { name: 'Store Credit',          cost: 1000000, effect: 'Favorite 2 upgrades and 2 module slots at a time', prereq: 'G1', minDepth: 13000, bonus: { favoriteLimit: 1 } },
-'H2': { name: 'True Banishment',               cost: 1000000, effect: 'Banished items never appear in shops',             prereq: 'G2', minDepth: 13000, bonus: { trueBanish: true } },
-'H3': { name: 'Freebie!',                      cost: 1000000, effect: 'Each shop item has a 15% chance to be free',       prereq: 'G3', minDepth: 13000, bonus: { freeItemChance: 0.15 } },
+		'H2': { name: 'True Banishment',       cost: 1000000, effect: 'Banished items never appear in shops',             prereq: 'G2', minDepth: 13000, bonus: { trueBanish: true } },
+		'H3': { name: 'Freebie!',              cost: 1000000, effect: 'Each shop item has a 15% chance to be free',       prereq: 'G3', minDepth: 13000, bonus: { freeItemChance: 0.15 } },
         // Tier I — Deep Core Engineering
         'I1': { name: 'Pressure Hull',         cost: 5000000,  effect: 'Halves depth pressure on life support', prereq: 'H1', minDepth: 21000, bonus: { pressureResist: 0.5 } },
         'I2': { name: 'Phase Drill',           cost: 5000000,  effect: 'x2.5 Drill Speed (multiplies all speed)', prereq: 'H2', minDepth: 21000, bonus: { drillSpeedFinalMult: 2.5 } },
@@ -1357,6 +1359,10 @@
         'J1': { name: 'Singularity Compressor',cost: 8000000, effect: '+400% Ore Value, +1%/100m Depth',       prereq: 'I1', minDepth: 32000, bonus: { oreValueMultiplier: 4.0, depthValueBonus: 0.0001 } },
         'J2': { name: 'Chrono Drill',          cost: 8000000, effect: 'x2 Drill Speed (multiplies again)',    prereq: 'I2', minDepth: 32000, bonus: { drillSpeedFinalMult: 2.0 } },
         'J3': { name: 'Adamantine Chassis',    cost: 8000000, effect: '-65% bit wear, -50% event damage',      prereq: 'I3', minDepth: 32000, bonus: { integrityWearFactor: 0.35, eventResist: 0.5, failureReduction: 0.2 } },
+		// Tier K - Embrace the deep
+		'K1': { name: 'Figuring it out', 	cost: 12500000, effect: 'figuring it out', 	 prereq: 'J1', minDepth: 38000, bonus: { } },
+		'K2': { name: 'Dry Ice Cooling', 		cost: 12500000, effect: 'Less heat gain while drilling', prereq: 'J2', minDepth: 38000, bonus: { heatFactor: 0.4 } },
+		'K3': { name: 'Improved Resistors',		cost: 12500000, effect: 'Increased pressure risistance', prereq: 'J3', minDepth: 38000, bonus: { pressureResist : 0.5 } },
     };
 
     const SKILL_TIERS = {
@@ -1370,6 +1376,7 @@
         'H': { title: 'Tier 8: Run Building',          color: 'teal'    },
         'I': { title: 'Tier 9: Deep Core Engineering', color: 'sky'     },
         'J': { title: 'Tier 10: Singularity',          color: 'fuchsia' },
+		'K': { title: 'Tier 11: Embrace the Deep',	   color: 'antique white' },
     };
 
     const MODULE_SLOTS = {
@@ -4230,6 +4237,7 @@ function isBanishedItem(item) {
         }
         if (id === 'refinery') return `Makes 1 Alloy every ${cur.interval}s. Next Alloy in ${Math.ceil(cur.interval - gs.miniRefineryTimer)}s.`;
         if (id === 'droneBay')  return `Adds ${cur.housing} drone housing. Housing used: ${getDroneSpaceUsed()} / ${getDroneHousing()}.`;
+		if (id === 'housing') return `Room for ${cur.crewSpace} crewmates.`;
         return '';
     }
 
@@ -5896,11 +5904,13 @@ function isBanishedItem(item) {
     }
 
     function devMaxOut() {
-        gameState.ore         += 999999999;
+        gameState.ore         += 5000000000;
         gameState.power        = gameState.maxPower;
         gameState.oxygen       = gameState.maxOxygen;
         gameState.integrity    = gameState.maxIntegrity;
         gameState.temperature  = 0;
+		gameState.permanentResearchPoints = 200;
+		gameState.alloys 	   = 10000;
         _lastModuleBayKey      = null;
         gameState.message      = '🛠 Dev: resources maxed.';
         updateUI();
