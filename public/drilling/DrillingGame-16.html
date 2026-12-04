@@ -400,6 +400,8 @@
                     <div id="temp-bar" class="progress-bar h-4 rounded-full bg-yellow-500" style="width:0%"></div>
                 </div>
             </div>
+			
+			<div id="crew-abilities" class="flex flex-wrap gap-2 mb-3"></div>
 
             <div id="active-effects" class="mb-4 min-h-[2rem]"></div>
 
@@ -554,6 +556,15 @@
         <p id="lab-lp" class="text-lg font-bold text-pink-300 mb-3"></p>
         <div id="lab-container" class="flex flex-col gap-3"></div>
     </div>
+	
+	<div id="crew-sidebar" class="side-panel left">
+    <div class="flex items-center justify-between border-b border-gray-700 pb-3 mb-2">
+        <h2 class="text-2xl font-bold text-orange-400">👷 Crew</h2>
+        <button onclick="closeSidebar()" class="text-gray-400 hover:text-white text-2xl font-bold">✕</button>
+    </div>
+    <button onclick="openPanel('drill-sidebar')" class="mb-3 px-3 py-1.5 rounded-lg bg-gray-700 text-gray-200 text-sm font-bold">← Back to Drill rooms</button>
+    <div id="crew-container" class="flex flex-col gap-3"></div>
+</div>
 
     <!-- Drill panel: drill upgrades and rooms, paid with Salvage. Its contents are drawn by updateDrillPanel() in the script. -->
     <div id="drill-sidebar" class="side-panel left">
@@ -900,6 +911,7 @@
     //   1. PATCH NOTES            - version history shown in the About & Patch Notes window
     //   2. CONSTANTS              - numbers you can tweak to balance the game
     //        (inside it: DRONES = drone types and upgrades, DRILL UPGRADES & ROOMS = drill levels and rooms)
+	//	 3. CREW 					
     //   3. GAME DATA              - workshop, ascension, skills, modules, ores, random events
     //   4. CROSSROADS             - the "pick one" pop-ups (add new ones here!)
     //   5. DEEP EVENTS            - the long, managed events (add new ones here!)
@@ -1274,6 +1286,46 @@
                      { space: 3, cost: 30, crewSpace: 4 } ],
            desc: l => `Room for ${l.crewSpace} crewmate${l.crewSpace === 1 ? '' : 's'}.` },
     };
+	
+// ============================================================
+//  CREW: add a new { } block to add a crewmate
+//  type 'passive': use "bonus" (same keys as skills) and/or "tick"
+//  type 'active' : needs "cooldown" (seconds) and "use"
+// ============================================================
+const CREW = {
+    influencer: { name: 'Influencer', icon: '🪨', type: 'passive', cost: 0,
+        desc: 'Higher chance of free items at shops',
+        bonus: { freeItemChance: 0.05 } },
+		
+	medic: { name: 'Medic', icon: '⛑️', type: 'passive', cost: 0,
+		desc: '+1 Second Wind per run',
+		bonus: { extraSecondWinds: 1 } },
+
+    welder: { name: 'Welder', icon: '🧑‍🏭', type: 'passive', cost: 0,
+        desc: 'Repairs 0.2 drill integrity per second',
+        tick: dt => { gameState.integrity = Math.min(gameState.maxIntegrity, gameState.integrity + 0.2 * dt); } },
+
+	explorer: { name: 'Explorer', icon: '📣', type: 'active', cost: 0,
+		desc: '+10% ore value for 20 sec',
+		cooldown: 120,
+		use: () => { addTimedEffect('crew_ore_mult', 'Ore Boost', false, 20, { oreMult: 1.1 }); } },
+
+	operator: { name: 'Operator', icon: '🧊', type: 'active', cost: 0,
+		desc: 'Power and Integrity stop wearing down for 10 sec',
+		cooldown: 180,
+		use: () => { addTimedEffect('crew_operator', 'Keep it runnin!', false, 10, { powerDrainMult: 0, wearMult: 0 }); } },
+
+    genius: { name: 'Genius', icon: '🧊', type: 'active', cost: 0,
+        desc: 'Finishes active research',
+        cooldown: 600,
+        use: () => { if (!gameState.labActive) return false; finishResearch(); } },
+		
+	smelter: { name: 'Smelter', icon: '🔥', type: 'active', cost: 0,
+		desc: 'Refineries work x2 as fast for 30 sec',
+		cooldown: 150,
+		use: () => { addTimedEffect('crew_smelter', 'Hot Furnace', false, 30, { refinerySpeedMult: 2 }); } },
+		 
+};
 
 
     // ============================================================
@@ -2113,19 +2165,17 @@
     }
 
     // Rate helpers
-    function getEffectMods() {
-        const agg = { speedMult: 1, oreMult: 1, wearMult: 1, powerDrainMult: 1, oxygenDrain: 0, heatMult: 1 };
-        for (const e of gameState.activeEffects) {
-            const fx = e.effect || {};
-            if (fx.heatMult)       agg.heatMult       *= fx.heatMult;
-            if (fx.speedMult)      agg.speedMult      *= fx.speedMult;
-            if (fx.oreMult)        agg.oreMult        *= fx.oreMult;
-            if (fx.wearMult)       agg.wearMult       *= fx.wearMult;
-            if (fx.powerDrainMult) agg.powerDrainMult *= fx.powerDrainMult;
-            if (fx.oxygenDrain)    agg.oxygenDrain    += fx.oxygenDrain;
+function getEffectMods() {
+    const agg = { speedMult: 1, oreMult: 1, wearMult: 1, powerDrainMult: 1, oxygenDrain: 0, heatMult: 1, refinerySpeedMult: 1 };
+    for (const e of gameState.activeEffects) {
+        const fx = e.effect || {};
+        for (const key in fx) {
+            if (key === 'oxygenDrain') agg[key] += fx[key];   // this one adds
+            else agg[key] *= fx[key];                         // the rest multiply (0 works now)
         }
-        return agg;
     }
+    return agg;
+}
     function getTemperatureFactor() { return 1 + (gameState.temperature / 100); }
     function getEffectivePowerConsumptionRate() {
         const { drilling, baseDrillingPowerConsumption, baseIdlingPowerConsumption, mods } = gameState;
@@ -2135,6 +2185,7 @@
         let netDelta = -powerDrain + mods.powerRate;
         if (drilling) netDelta += mods.powerGainOnDrill;
         if (isRefineryDraining()) netDelta -= getRefineryPowerRate();   // the refinery's power use shows up in the Power bar too
+		if (gameState.activeEffects.some(e => e.id === 'crew_operator')) netDelta = Math.max(0, netDelta);
         return netDelta;
     }
     function getEffectiveOxygenRate() {
@@ -2200,7 +2251,7 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
             mods: {}, unlockedSkills: [], timeSinceLastUIUpdate: 0,
             surfaceSamplesUsed: 0, autoActive: [], autoResumeDrill: false,
             inShop: false, shopStock: [], shopWasDrilling: false, nextShopDepth: 0, shopLog: [], shopTimeLeft: 0,
-            permanentResearchPoints: previousPrp, maxDepth: globalMaxDepth, workshopTiers: {}, secondWindUsed: false,
+            permanentResearchPoints: previousPrp, maxDepth: globalMaxDepth, workshopTiers: {}, secondWindUsed: false, secondWindCount: 0,
             // Challenge tracking for this run
             activeChallenge: challengeId ? { id: challengeId, status: 'active', failReason: '' } : null,
             run: { modulesBought: 0, workshopBought: 0, shopPurchases: 0, skillsBought: 0, powerRefills: 0, oxygenRefills: 0, repairs: 0, maxHeat: 0 },
@@ -2211,6 +2262,8 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
             startDepth: 0,                           // depth this run began at (Deep Drop), used to work out PRP
             alloys: 0, refinery: newRefineryState(), // Alloys and the refinery both reset every run
             drones: newDroneState(),                 // drones reset every run too
+			crew: [],
+			crewCooldowns: {},
             roomsLocked: false,                      // true once you start drilling: installed rooms can't be removed until the next run
             miniRefineryTimer: 0,                    // seconds toward the Mini Refinery's next Alloy
         };
@@ -2292,6 +2345,7 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
 			scanDurationBonus: 0,   // extra seconds of Scan Boost
 			scanSpeedBonus: 0,      // extra speed multiplier (2.5x becomes 3.0x with +0.5)
 			scanCostReduction: 0,   // 0.2 = Scan Boost costs 20% less Ore
+			extraSecondWinds: 0,
 		};
         for (const skillId of gameState.unlockedSkills) {
             if (SKILLS[skillId]?.bonus) applyBonusToMods(SKILLS[skillId].bonus);
@@ -2303,6 +2357,9 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
             const option = MODULE_SLOTS[slotId].options[optId];
             if (option?.bonus) applyBonusToMods(scaleModuleBonus(option.bonus, getModuleMk(slotId, optId)));
         }
+		for (const id of gameState.crew) {
+			if (CREW[id].bonus) applyBonusToMods(CREW[id].bonus);
+		}
         gameState.mods.pressureResist       = Math.min(0.8,  gameState.mods.pressureResist);
         gameState.mods.oxygenPressureResist = Math.min(0.6,  gameState.mods.oxygenPressureResist);
         gameState.mods.eventResist          = Math.min(0.75, gameState.mods.eventResist);
@@ -2381,13 +2438,15 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
         tickRefinery(dt);
         tickMiniRefinery(dt);
         tickDrones(dt);
+		tickCrew(dt);
         if (gameState.drilling) gameState.roomsLocked = true;   // installed rooms are locked in once the run gets going
         if (gameState.mods.autoOps) handleAutoOps();
         gameState.run.maxHeat = Math.max(gameState.run.maxHeat, gameState.temperature);
         checkChallenges();   // every frame, so "before you pass Xm" goals are judged exactly
 
         if (gameState.temperature >= 100 || gameState.oxygen <= 0) {
-            if (gameState.mods.secondWind && !gameState.secondWindUsed) triggerSecondWind();
+            const maxWinds = (gameState.mods.secondWind ? 1 : 0) + gameState.mods.extraSecondWinds;
+			if (gameState.secondWindCount < maxWinds) triggerSecondWind();
             else { handleGameOver(gameState.temperature >= 100 ? 'Critical overheat' : 'Oxygen depletion'); return; }
         }
 
@@ -2858,6 +2917,7 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
 
     // Second Wind: rescue the run once instead of ending it
     function triggerSecondWind() {
+		gameState.secondWindCount++;
         gameState.secondWindUsed = true;
         gameState.oxygen      = Math.max(gameState.oxygen, gameState.maxOxygen * 0.5);
         gameState.temperature = Math.min(gameState.temperature, 40);
@@ -3420,7 +3480,7 @@ function isBanishedItem(item) {
             if (lowPower)             { r.state = 'lowPower'; return; }
             gameState.ore -= cost;
             r.working  = true;
-            r.progress = 0;
+            r.progress += dt * getEffectMods().refinerySpeedMult;
         }
         if (lowPower) { r.state = 'lowPower'; return; }
 
@@ -4091,7 +4151,7 @@ function isBanishedItem(item) {
     // Runs every frame from the game loop (so it stops during pauses, shops and pop-ups, like the big refinery)
     function tickMiniRefinery(dt) {
         if (!hasRoom('refinery')) return;
-        gameState.miniRefineryTimer += dt;
+        gameState.miniRefineryTimer += dt * getEffectMods().refinerySpeedMult;
         const interval = getMiniRefineryInterval();
         while (gameState.miniRefineryTimer >= interval) {
             gameState.miniRefineryTimer -= interval;
@@ -4127,6 +4187,10 @@ function isBanishedItem(item) {
     function removeRoom(id) {
         if (!hasRoom(id)) return;
         if (gameState.roomsLocked) { gameState.message = 'Rooms are locked in once you start drilling. You can remove rooms at the start of your next run.'; return updateUI(); }
+		if (id === 'housing' && (gameState.isPaused || gameState.gameOver)) return;
+		if (id === 'housing') {
+			[...gameState.crew].forEach(dismissCrew);
+		}
         gameState.roomsInstalled = gameState.roomsInstalled.filter(r => r !== id);
         gameState.message = `${ROOMS[id].name} removed.`;
         updateUI();
@@ -4203,8 +4267,10 @@ function isBanishedItem(item) {
                     openBtn = `<button onclick="openPanel('lab-sidebar')" class="w-full p-2 rounded-lg bg-pink-700 hover:bg-pink-500 text-white text-sm font-bold transition duration-150 cursor-pointer">🧪 Open Laboratory</button>`;
                 if (id === 'droneBay' && gs.drones.unlocked)   // no need to have the room installed: the Drones menu only needs the depth
                     openBtn = `<button onclick="openPanel('drones-sidebar')" class="w-full p-2 rounded-lg bg-teal-700 hover:bg-teal-500 text-white text-sm font-bold transition duration-150 cursor-pointer">🤖 Open Drones</button>`;
-                return `<div class="bg-gray-800 p-3 rounded-xl border-2 ${installed ? 'border-green-600' : 'border-gray-700'} flex flex-col justify-between gap-2">
-                    <div>
+                 if (installed && id === 'housing')
+					openBtn = `<button onclick="openPanel('crew-sidebar')" class="w-full p-2 rounded-lg bg-orange-700 hover:bg-orange-500 text-white text-sm font-bold">👷 Open Crew</button>`;
+					return `<div class="bg-gray-800 p-3 rounded-xl border-2 ${installed ? 'border-green-600' : 'border-gray-700'} flex flex-col justify-between gap-2">
+					<div>
                         <div class="flex justify-between items-center"><p class="font-bold text-white">${room.icon} ${room.name}</p><span class="text-xs text-gray-400">Level ${level} / ${room.levels.length}</span></div>
                         <p class="text-xs text-gray-400">Takes ${cur.space} Space${installed ? ' · <span class="text-green-400 font-bold">Installed</span>' : ''}</p>
                         <p class="text-sm text-gray-300 mt-1">${room.desc(cur)}</p>
@@ -4254,6 +4320,102 @@ function isBanishedItem(item) {
         let y = -total / 2;
         tabs.forEach((t, i) => { t.style.top = `calc(50% + ${y + heights[i] / 2}px)`; y += heights[i] + GAP; });
     }
+	
+// ============================================================
+//  CREW LOGIC
+// ============================================================
+function getCrewSpace() { return hasRoom('housing') ? getRoomLevelData('housing').crewSpace : 0; }
+function isAtSurface()  { return !gameState.roomsLocked; }   // true until you start drilling
+
+function recruitCrew(id) {
+    const c = CREW[id];
+    if (gameState.gameOver || gameState.isPaused || gameState.crew.includes(id)) return;
+    if (!isAtSurface())                          gameState.message = 'You can only recruit at the surface.';
+    else if (gameState.crew.length >= getCrewSpace()) gameState.message = 'Crew Housing is full.';
+    else if (gameState.salvage < c.cost)         gameState.message = `Need ${c.cost} Salvage.`;
+    else {
+        gameState.salvage -= c.cost;
+        gameState.crew.push(id);
+        recalculateMods();                       // switches passive bonuses on
+        gameState.message = `${c.name} joined the crew.`;
+    }
+    updateUI();
+}
+
+function dismissCrew(id) {
+    if (gameState.gameOver || gameState.isPaused || !isAtSurface() || !gameState.crew.includes(id)) return;
+    gameState.crew = gameState.crew.filter(x => x !== id);
+    gameState.salvage += CREW[id].cost;          // full refund, since you haven't drilled yet
+    recalculateMods();
+    updateUI();
+}
+
+function useCrewAbility(id) {
+    if (gameState.gameOver || gameState.isPaused || !gameState.crew.includes(id)) return;
+    if (gameState.crewCooldowns[id] > 0) return;
+    if (CREW[id].use() === false) return;
+    gameState.crewCooldowns[id] = CREW[id].cooldown;
+    gameState.message = `${CREW[id].name} used their ability.`;
+    updateUI();
+}
+
+// Runs every frame: counts down cooldowns and runs passive "tick" abilities
+function tickCrew(dt) {
+    for (const id of gameState.crew) {
+        if (gameState.crewCooldowns[id] > 0) gameState.crewCooldowns[id] = Math.max(0, gameState.crewCooldowns[id] - dt);
+        if (CREW[id].tick) CREW[id].tick(dt);
+    }
+}
+
+// The Crew side panel
+let _lastCrewKey = null;
+function updateCrewPanel() {
+    if (!isPanelOpen('crew-sidebar')) return;
+    const gs = gameState;
+    const key = JSON.stringify([gs.crew, gs.salvage, isAtSurface(), getCrewSpace(), gs.isPaused, gs.gameOver]);
+    if (key === _lastCrewKey) return;            // nothing changed, so don't rebuild the buttons
+    _lastCrewKey = key;
+
+    const header = `<p class="font-bold text-orange-300">Crew: ${gs.crew.length} / ${getCrewSpace()}
+        ${isAtSurface() ? '' : '· 🔒 Locked until your next run'}</p>`;
+
+    const cards = Object.keys(CREW).map(id => {
+        const c = CREW[id];
+        const hired = gs.crew.includes(id);
+        const canAct = isAtSurface() && !gs.isPaused && !gs.gameOver;
+        const ok = canAct && (hired || (gs.crew.length < getCrewSpace() && gs.salvage >= c.cost));
+        const label = hired ? 'Dismiss' : `Recruit (${c.cost === 0 ? 'Free' : c.cost + ' Salvage'})`;
+        return `<div class="bg-gray-800 p-3 rounded-lg border-2 ${hired ? 'border-green-600' : 'border-gray-700'}">
+            <p class="font-bold text-white">${c.icon} ${c.name} <span class="text-xs text-gray-400">(${c.type})</span></p>
+            <p class="text-sm text-gray-300">${c.desc}</p>
+            <button onclick="${hired ? 'dismissCrew' : 'recruitCrew'}('${id}')" ${ok ? '' : 'disabled'}
+                class="mt-2 w-full p-2 rounded-lg text-white text-sm font-bold ${ok ? 'bg-orange-700 hover:bg-orange-500' : 'bg-gray-700 opacity-60'}">${label}</button>
+        </div>`;
+    }).join('');
+
+    document.getElementById('crew-container').innerHTML = header + cards;
+}
+
+// The active ability buttons on the main page
+let _lastAbilityKey = null;
+function updateCrewAbilities() {
+    const box = document.getElementById('crew-abilities');
+    const active = gameState.crew.filter(id => CREW[id].type === 'active');
+    const key = active.join(',');
+    if (key !== _lastAbilityKey) {               // only rebuild when the crew changes
+        _lastAbilityKey = key;
+        box.innerHTML = active.map(id =>
+            `<button id="ability-${id}" onclick="useCrewAbility('${id}')" title="${CREW[id].desc}"
+                class="px-4 py-2 rounded-xl bg-orange-700 hover:bg-orange-500 text-white font-bold"></button>`).join('');
+    }
+    for (const id of active) {                   // update the text and cooldown every time
+        const btn = document.getElementById(`ability-${id}`);
+        const left = gameState.crewCooldowns[id] || 0;
+        setText(btn, `${CREW[id].icon} ${CREW[id].name}` + (left > 0 ? ` (${Math.ceil(left)}s)` : ''));
+        btn.disabled = left > 0 || gameState.isPaused || gameState.gameOver;
+        btn.classList.toggle('opacity-50', btn.disabled);
+    }
+}
 
     // ============================================================
     //  UI RENDERING
@@ -4278,6 +4440,8 @@ function isBanishedItem(item) {
         updateSurfaceSampleButton();
         updateRefineryPanel();
         updateDronePanel();
+		updateCrewPanel();
+		updateCrewAbilities();
 
         refreshWorkshop();
         refreshAscension();
@@ -5100,6 +5264,7 @@ function isBanishedItem(item) {
         if (panelId === 'drones-sidebar') { _lastDroneKey = null; updateDronePanel(); }
         if (panelId === 'lab-sidebar')    { _lastLabKey = null;   updateLabPanel(); }
         if (panelId === 'drill-sidebar')  { _lastDrillKey = null; updateDrillPanel(); }
+		if (panelId === 'crew-sidebar') { _lastCrewKey = null; updateCrewPanel(); }
     }
     function closeSidebar() {
         document.querySelectorAll('.side-panel').forEach(p => p.classList.remove('open'));
