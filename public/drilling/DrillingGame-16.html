@@ -950,7 +950,7 @@
     // ============================================================
     const PATCH_NOTES = [
 		{
-			version: 'v1.6', date: '2026-12-4',
+			version: 'v1.6', date: '2026-12-7',
 			changes: [
 				'Fixed how some modules work, making sure bonuses are applied correctly',
 				'Power loss and heat gain modifiers now stack properly',
@@ -960,6 +960,7 @@
 				'Updated the max resources button in dev mode',
 				'Added in a new tier of upgrades focused around making the end game feel more manageable',
 				'Added in the first crewmates. They currently are free which will be changed in the near future',
+				'New research lets you buy tier 4 room upgrades',
 				]
 				},
 		{
@@ -1269,22 +1270,26 @@
         lab:      { name: 'Laboratory',    icon: '🧪', color: 'pink',
                     levels: [ { space: 3, cost: 0,  researchSpeed: 1    },
                               { space: 4, cost: 10, researchSpeed: 1.15 },
-                              { space: 5, cost: 25, researchSpeed: 1.30  } ],
+                              { space: 5, cost: 25, researchSpeed: 1.30  },
+							  { id: 4, space: 5, cost: 40, researchSpeed: 1.40 } ],
                     desc: l => l.researchSpeed === 1 ? 'Opens the Laboratory, so you can research.' : `Opens the Laboratory. Research runs ${Math.round((l.researchSpeed - 1) * 100)}% faster.` },
         refinery: { name: 'Mini Refinery', icon: '🏭', color: 'slate',
                     levels: [ { space: 2, cost: 0,  interval: 60 },
                               { space: 3, cost: 8,  interval: 40 },
-                              { space: 4, cost: 20, interval: 25 } ],
+                              { space: 4, cost: 20, interval: 25 },
+							  { id: 4, space: 4, cost: 40, interval: 15 } ],
                     desc: l => `Makes 1 Alloy every ${l.interval}s from the start of each run. Uses no Ore or Power.` },
         droneBay: { name: 'Drone Bay',     icon: '🛸', color: 'teal',
                     levels: [ { space: 2, cost: 0,  housing: 2 },
                               { space: 3, cost: 8,  housing: 4 },
-                              { space: 4, cost: 20, housing: 6 } ],
+                              { space: 4, cost: 20, housing: 6 },
+							  { id: 4, space: 4, cost: 35, housing: 10 } ],
                     desc: l => `+${l.housing} drone housing space.` },
 		housing: { name: 'Crew Housing',   icon: '👷', color: 'orange',
            levels: [ { space: 2, cost: 4,  crewSpace: 1 },
                      { space: 2, cost: 16, crewSpace: 2 },
-                     { space: 3, cost: 30, crewSpace: 4 } ],
+                     { space: 3, cost: 30, crewSpace: 3 },
+					 { id: 4, space: 3, cost: 50, crewSpace: 5 } ],
            desc: l => `Room for ${l.crewSpace} crewmate${l.crewSpace === 1 ? '' : 's'}.` },
     };
 	
@@ -1294,7 +1299,7 @@
 //  type 'active' : needs "cooldown" (seconds) and "use"
 // ============================================================
 const CREW = {
-    influencer: { name: 'Influencer', icon: '🪨', type: 'passive', cost: 0,
+    influencer: { name: 'Influencer', icon: '💰', type: 'passive', cost: 0,
         desc: 'Higher chance of free items at shops',
         bonus: { freeItemChance: 0.05 } },
 		
@@ -1306,17 +1311,17 @@ const CREW = {
         desc: 'Repairs 0.2 drill integrity per second',
         tick: dt => { gameState.integrity = Math.min(gameState.maxIntegrity, gameState.integrity + 0.2 * dt); } },
 
-	explorer: { name: 'Explorer', icon: '📣', type: 'active', cost: 0,
+	explorer: { name: 'Explorer', icon: '🧭', type: 'active', cost: 0,
 		desc: '+10% ore value for 20 sec',
 		cooldown: 120,
 		use: () => { addTimedEffect('crew_ore_mult', 'Ore Boost', false, 20, { oreMult: 1.1 }); } },
 
-	operator: { name: 'Operator', icon: '🧊', type: 'active', cost: 0,
+	operator: { name: 'Operator', icon: '⚙️', type: 'active', cost: 0,
 		desc: 'Power and Integrity stop wearing down for 10 sec',
 		cooldown: 180,
 		use: () => { addTimedEffect('crew_operator', 'Keep it runnin!', false, 10, { powerDrainMult: 0, wearMult: 0 }); } },
 
-    genius: { name: 'Genius', icon: '🧊', type: 'active', cost: 0,
+    genius: { name: 'Genius', icon: '🧬', type: 'active', cost: 0,
         desc: 'Finishes active research',
         cooldown: 600,
         use: () => { if (!gameState.labActive) return false; finishResearch(); } },
@@ -2027,6 +2032,16 @@ const CREW = {
         // --- Skill tree ---
         r_tier_i:    { name: 'Singularity Theory',       icon: '🕳️', group: 'Skill tree',        cost: 15, time: 1800, prereq: null,
                        unlocks: { type: 'skillTier', tier: 'J' } },
+					   
+		// --- Room upgrades ---
+		r_lab_up:	 { name: 'Better equipment',		icon:'🔧', group: 'Room upgrades', cost: 4, time: 360, prereq: 'r_sampler',
+					   unlocks: { type: 'roomUpgrade', room: 'lab', level: 4 } },
+		r_ref_up:	 { name: 'Stronger smelters',		icon:'🔥', group: 'Room upgrades', cost: 4, time: 360, prereq: 'r_transfer',
+					   unlocks:	{ type: 'roomUpgrade', room: 'refinery', level: 4	} },
+		r_bay_up:	 { name: 'Larger Bay',				icon:'🛰', group: 'Room upgrades', cost: 4, time: 360, prereq: 'r_motors',
+					   unlocks:	{ type: 'roomUpgrade', room: 'droneBay', level: 4	} },
+		r_crw_up:	 { name: 'Bunk Bed Innovations',	icon:'📚', group: 'Room upgrades', cost: 4, time: 360, prereq: 'r_mk3',
+					   unlocks: { type: 'roomUpgrade', room: 'housing', level: 4	} },
     };
 
     // ============================================================
@@ -3481,12 +3496,11 @@ function isBanishedItem(item) {
             if (lowPower)             { r.state = 'lowPower'; return; }
             gameState.ore -= cost;
             r.working  = true;
-            r.progress += dt * getEffectMods().refinerySpeedMult;
         }
         if (lowPower) { r.state = 'lowPower'; return; }
 
         r.state     = 'working';   // while 'working', getEffectivePowerConsumptionRate takes the Power for us
-        r.progress += dt;
+		r.progress += dt * getEffectMods().refinerySpeedMult;
         if (r.progress >= getRefineryCycleTime()) {
             const made = getRefineryYield();
             gameState.alloys += made;
@@ -3975,6 +3989,7 @@ function isBanishedItem(item) {
     function getDroneUpgradeLock(typeId, upId) { return getLabLock('droneUpgrade', u => u.drone === typeId && u.id === upId); }
     function getModuleMkLock(mk)               { return getLabLock('moduleMk',     u => mk >= u.mk); }
     function getSkillTierLock(tierLetter)      { return getLabLock('skillTier',    u => u.tier === tierLetter); }
+	function getRoomUpgradeLock(roomId, level) { return getLabLock('roomUpgrade', u => u.room === roomId && u.level === level); }
 
     // A readable sentence for what a research gives you (used on the cards and in the pop-up)
     function labUnlockText(u) {
@@ -3989,6 +4004,7 @@ function isBanishedItem(item) {
         }
         if (u.type === 'moduleMk')  return `Modules can now be upgraded to ${MK_NAMES[u.mk]}.`;
         if (u.type === 'skillTier') return `${SKILL_TIERS[u.tier].title} skills can now be bought.`;
+		if (u.type === 'roomUpgrade') return `${ROOMS[u.room].name} can now be upgraded to level ${u.level}.`;
         return '';
     }
 
@@ -4200,6 +4216,8 @@ function isBanishedItem(item) {
     function upgradeRoom(id) {
         const room = ROOMS[id], level = getRoomLevel(id), next = room.levels[level];
         if (!next) return;
+		const lock = getRoomUpgradeLock(id, level + 1);
+		if (lock) { gameState.message = `This upgrade needs research: ${lock.name} (Laboratory).`; return updateUI(); }
         const extraSpace = next.space - getRoomLevelData(id).space;
         if (gameState.salvage < next.cost) gameState.message = `Need ${next.cost} Salvage to upgrade the ${room.name}.`;
         else if (hasRoom(id) && getDrillSpace() - getRoomSpaceUsed() < extraSpace) gameState.message = `Not enough Space: the next ${room.name} level needs ${extraSpace} more.`;
@@ -4228,7 +4246,7 @@ function isBanishedItem(item) {
 
         const gs = gameState, free = getDrillSpace() - getRoomSpaceUsed(), nextDrill = DRILL_LEVELS[gs.drillLevel];
         const roomIds = Object.keys(ROOMS);
-        const key = JSON.stringify({ s: gs.salvage, l: gs.drillLevel, r: gs.roomsInstalled, lv: gs.roomLevels, lock: gs.roomsLocked, gain: getSalvageGain(), du: gs.drones.unlocked });
+        const key = JSON.stringify({ lab: gs.labResearched.length, s: gs.salvage, l: gs.drillLevel, r: gs.roomsInstalled, lv: gs.roomLevels, lock: gs.roomsLocked, gain: getSalvageGain(), du: gs.drones.unlocked });
 
         if (key !== _lastDrillKey) {
             _lastDrillKey = key;
@@ -4259,9 +4277,15 @@ function isBanishedItem(item) {
                 const installBtn = installed
                     ? `<button onclick="removeRoom('${id}')" ${canRemove ? '' : 'disabled'} class="w-full p-2 rounded-lg text-white text-sm font-bold transition duration-150 ${canRemove ? 'bg-gray-600 hover:bg-gray-500 cursor-pointer' : 'bg-gray-700 opacity-60 cursor-not-allowed'}">${canRemove ? 'Remove' : '🔒 Installed (locked this run)'}</button>`
                     : `<button onclick="installRoom('${id}')" ${canInstall ? '' : 'disabled'} class="w-full p-2 rounded-lg text-white text-sm font-bold transition duration-150 ${canInstall ? 'bg-green-700 hover:bg-green-500 cursor-pointer' : 'bg-red-900 opacity-70 cursor-not-allowed'}">${canInstall ? `Install (${cur.space} Space)` : `Needs ${cur.space} Space (${free} free)`}</button>`;
-                const levelBtn = next
-                    ? `<button onclick="upgradeRoom('${id}')" ${canLevel ? '' : 'disabled'} class="w-full p-2 rounded-lg text-white text-xs font-bold transition duration-150 ${canLevel ? 'bg-sky-700 hover:bg-sky-500 cursor-pointer' : 'bg-gray-700 opacity-60 cursor-not-allowed'}">⬆ Level ${level + 1}: ${room.desc(next)} (${next.space} Space, ${next.cost} Salvage)</button>`
-                    : '<p class="text-xs text-green-400 font-bold">✔ Max level</p>';
+                const lock = next ? getRoomUpgradeLock(id, level + 1) : null;
+					let levelBtn;
+					if (!next) {
+						levelBtn = '<p class="text-xs text-green-400 font-bold">✔ Max level</p>';
+					} else if (lock) {
+						levelBtn = `<p class="text-xs text-pink-300 font-bold">🔒 Level ${level + 1} needs research: ${lock.name}</p>`;
+					} else {
+						levelBtn = `<button onclick="upgradeRoom('${id}')" ${canLevel ? '' : 'disabled'} class="w-full p-2 rounded-lg text-white text-xs font-bold transition duration-150 ${canLevel ? 'bg-sky-700 hover:bg-sky-500 cursor-pointer' : 'bg-gray-700 opacity-60 cursor-not-allowed'}">⬆ Level ${level + 1}: ${room.desc(next)} (${next.space} Space, ${next.cost} Salvage)</button>`; }
+						; '<p class="text-xs text-green-400 font-bold">✔ Max level</p>';
                 // Each installed room can have an "Open" button for its own menu
                 let openBtn = '';
                 if (installed && id === 'lab')
@@ -5293,7 +5317,7 @@ function updateCrewAbilities() {
         // The Drill tab counts the drill and room upgrades you can afford with Salvage
         const nextDrill  = DRILL_LEVELS[gameState.drillLevel];
         const drillCount = (nextDrill && gameState.salvage >= nextDrill.cost ? 1 : 0)
-            + Object.keys(ROOMS).filter(id => { const n = ROOMS[id].levels[getRoomLevel(id)]; return n && gameState.salvage >= n.cost; }).length
+            + Object.keys(ROOMS).filter(id => { const n = ROOMS[id].levels[getRoomLevel(id)]; return n && gameState.salvage >= n.cost && !getRoomUpgradeLock(id, getRoomLevel(id) + 1); }).length
             + (hasRoom('lab') ? labCount : 0);   // research you can start also lights up the Drill tab
         setTabBadge(document.getElementById('drill-toggle-btn'), '🛠 Drill', drillCount);
     }
@@ -5333,14 +5357,16 @@ function updateCrewAbilities() {
     // ============================================================
     const DEV_BLOG = [
         {
-            title: 'Meet your Crew!',
-            date: '2026-12-4', tag: 'Update Feature',
+            title: 'Upgraded Rooms',
+            date: '2026-12-7', tag: 'Update Feature',
             body: [
-                'Crew members',
-                { heading: 'Costs and abilities' },
-                'You now can recruit crew members! They each do something very different from giving you another second wind use to giving you more ore!',
-				'They currently cost nothing because I am trying to decide on what a good pricing system for them will be',
-				'Everything around them is prone to change but for now they will stay how they are',
+                { heading: 'New Research' },
+                'There are 4 new research options in the laboratory, allowing you to upgrade rooms to tier 4!',
+				'Tier 4 upgrades cost no more space than tier 3 but are costly in salvage instead',
+				'Each one is quite powerful, so make sure to try them out!',
+				{ heading: 'Smelter Fix' },
+				'The smelter crewmate has been fixed and now makes sure the main refinery runs faster',
+				'Before it only sped up the mini refinery which was a bug but it should work properly now',
             ],
         },
     ];
