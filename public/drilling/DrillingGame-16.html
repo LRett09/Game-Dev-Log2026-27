@@ -950,7 +950,7 @@
     // ============================================================
     const PATCH_NOTES = [
 		{
-			version: 'v1.6', date: '2026-12-7',
+			version: 'v1.6', date: '2026-12-8',
 			changes: [
 				'Fixed how some modules work, making sure bonuses are applied correctly',
 				'Power loss and heat gain modifiers now stack properly',
@@ -959,8 +959,9 @@
 				'You can now reset your save data to fully restart with nothing. Yay!',
 				'Updated the max resources button in dev mode',
 				'Added in a new tier of upgrades focused around making the end game feel more manageable',
-				'Added in the first crewmates. They currently are free which will be changed in the near future',
+				'Added in the first crewmates. Hire them with contracts!',
 				'New research lets you buy tier 4 room upgrades',
+				'Tier 11 upgrades including an upgrade to autonomous operations',
 				]
 				},
 		{
@@ -1165,6 +1166,10 @@
 	// Crew space
 	const CREW_SPACE = 0;
 	
+	//Second Winds
+	const PERK_SECOND_WINDS  = 1;
+	const MEDIC_SECOND_WINDS = 1;
+	
 	// ============================================================
     //  DRONES (unlocked at DRONE_UNLOCK_DEPTH, built with Alloys)
     //  Change these numbers to balance the drones.
@@ -1299,34 +1304,34 @@
 //  type 'active' : needs "cooldown" (seconds) and "use"
 // ============================================================
 const CREW = {
-    influencer: { name: 'Influencer', icon: '💰', type: 'passive', cost: 0,
+    influencer: { name: 'Influencer', icon: '💰', type: 'passive', contract: { depth: 4800, pct: 0.10 },
         desc: 'Higher chance of free items at shops',
         bonus: { freeItemChance: 0.05 } },
 		
-	medic: { name: 'Medic', icon: '⛑️', type: 'passive', cost: 0,
+	medic: { name: 'Medic', icon: '⛑️', type: 'passive', contract: { depth: 8000, pct: 0.14 },
 		desc: '+1 Second Wind per run',
-		bonus: { extraSecondWinds: 1 } },
+		bonus: { secondWinds: MEDIC_SECOND_WINDS } },
 
-    welder: { name: 'Welder', icon: '🧑‍🏭', type: 'passive', cost: 0,
+    welder: { name: 'Welder', icon: '🧑‍🏭', type: 'passive', contract: { depth: 2000, pct: 0.05 },
         desc: 'Repairs 0.2 drill integrity per second',
         tick: dt => { gameState.integrity = Math.min(gameState.maxIntegrity, gameState.integrity + 0.2 * dt); } },
 
-	explorer: { name: 'Explorer', icon: '🧭', type: 'active', cost: 0,
+	explorer: { name: 'Explorer', icon: '🧭', type: 'active', contract: { depth: 3000, pct: 0.08 },
 		desc: '+10% ore value for 20 sec',
 		cooldown: 120,
 		use: () => { addTimedEffect('crew_ore_mult', 'Ore Boost', false, 20, { oreMult: 1.1 }); } },
 
-	operator: { name: 'Operator', icon: '⚙️', type: 'active', cost: 0,
+	operator: { name: 'Operator', icon: '⚙️', type: 'active', contract: { depth: 6200, pct: 0.10 },
 		desc: 'Power and Integrity stop wearing down for 10 sec',
 		cooldown: 180,
 		use: () => { addTimedEffect('crew_operator', 'Keep it runnin!', false, 10, { powerDrainMult: 0, wearMult: 0 }); } },
 
-    genius: { name: 'Genius', icon: '🧬', type: 'active', cost: 0,
+    genius: { name: 'Genius', icon: '🧬', type: 'active', contract: { depth: 3000, pct: 0.40 },
         desc: 'Finishes active research',
         cooldown: 600,
         use: () => { if (!gameState.labActive) return false; finishResearch(); } },
 		
-	smelter: { name: 'Smelter', icon: '🔥', type: 'active', cost: 0,
+	smelter: { name: 'Smelter', icon: '🔥', type: 'active', contract: { depth: 8500, pct: 0.12 },
 		desc: 'Refineries work x2 as fast for 30 sec',
 		cooldown: 150,
 		use: () => { addTimedEffect('crew_smelter', 'Hot Furnace', false, 30, { refinerySpeedMult: 2 }); } },
@@ -1364,7 +1369,7 @@ const CREW = {
         FOR2: { branch: 'Fortune',  name: "Prospector's Eye",   cost: 10,  prereq: 'FOR1', effect: 'Ore rewards from Deep Events are doubled',                   bonus: { deepEventBonus: 1 } },
         FOR3: { branch: 'Fortune',  name: 'Golden Age',         cost: 20, prereq: 'FOR2', effect: 'Every 1000m you drill triggers 15s of x3 Ore',               bonus: { goldenAge: true } },
         VOY1: { branch: 'Voyager',  name: 'Deep Drop',          cost: 1,  prereq: null,   effect: 'Each new run starts at 10% of your record depth (max 1500m). The skipped depth only earns 25% of its PRP when you ascend', bonus: { deepDrop: 0.10 } },
-        VOY2: { branch: 'Voyager',  name: 'Second Wind',        cost: 12, prereq: 'VOY1', effect: 'Once per run, a fatal overheat or suffocation is cancelled', bonus: { secondWind: true } },
+        VOY2: { branch: 'Voyager',  name: 'Second Wind',        cost: 12, prereq: 'VOY1', effect: 'Once per run, a fatal overheat or suffocation is cancelled', bonus: { secondWinds: PERK_SECOND_WINDS } },
         VOY3: { branch: 'Voyager',  name: 'Abyssal Attunement', cost: 24, prereq: 'VOY2', effect: '+1% Ore Value per 500m of your record depth',                bonus: { recordDepthBonus: 0.00002 } },
         ENG1: { branch: 'Engineer', name: 'Foundry Memory',     cost: 1,  prereq: null,   effect: 'Each new run starts with all Tier 1 skills installed',       bonus: { startTier: 1 } },
         ENG2: { branch: 'Engineer', name: 'Core Resonance',     cost: 8, prereq: 'ENG1', effect: 'Surface Sample gives +1 PRP and costs 200m less',            bonus: { sampleBonusPrp: 1, sampleDiscount: 200 } },
@@ -1418,7 +1423,7 @@ const CREW = {
         'J2': { name: 'Chrono Drill',          cost: 8000000, effect: 'x2 Drill Speed (multiplies again)',    prereq: 'I2', minDepth: 32000, bonus: { drillSpeedFinalMult: 2.0 } },
         'J3': { name: 'Adamantine Chassis',    cost: 8000000, effect: '-65% bit wear, -50% event damage',      prereq: 'I3', minDepth: 32000, bonus: { integrityWearFactor: 0.35, eventResist: 0.5, failureReduction: 0.2 } },
 		// Tier K - Embrace the deep
-		'K1': { name: 'Figuring it out', 	cost: 12500000, effect: 'figuring it out', 	 prereq: 'J1', minDepth: 38000, bonus: { } },
+		'K1': { name: 'Smarter AI', 			cost: 12500000, effect: 'You can have 3 effects on autonomous operations', 	 prereq: 'J1', minDepth: 38000, bonus: { autoSlots: 1 } },
 		'K2': { name: 'Dry Ice Cooling', 		cost: 12500000, effect: 'Less heat gain while drilling', prereq: 'J2', minDepth: 38000, bonus: { heatFactor: 0.4 } },
 		'K3': { name: 'Improved Resistors',		cost: 12500000, effect: 'Increased pressure risistance', prereq: 'J3', minDepth: 38000, bonus: { pressureResist : 0.5 } },
     };
@@ -1958,6 +1963,7 @@ const CREW = {
 
         // --- Late game ---
         { id: 'singularity',   icon: '🕳️', name: 'Singularity',        desc: 'Install Singularity Compressor.', hidden: true, check: gs => gs.unlockedSkills.includes('J1') },
+		{ id: 'embrace',   icon: '🛠', name: 'One with the mine',      desc: 'Install Improved Resistors', hidden: true, check: gs => gs.unlockedSkills.includes('K3') },
     ];
 
     // One "reach this ore" achievement is made automatically for every resource in RESOURCES
@@ -2016,17 +2022,17 @@ const CREW = {
                        unlocks: { type: 'drone', id: 'sampler' } },
 
         // --- Drone upgrades ---
-        r_motors:    { name: 'Overclocked Motors',       icon: '⚙️', group: 'Drone upgrades',    cost: 3,  time: 240,  prereq: null,
+        r_motors:    { name: 'Overclocked Motors',       icon: '⚙️', group: 'Drone upgrades',    cost: 4,  time: 240,  prereq: null,
                        unlocks: { type: 'droneUpgrade', drone: 'miner',    id: 'motors' } },
-        r_cryo:      { name: 'Cryo Loop Research',       icon: '❄️', group: 'Drone upgrades',    cost: 4,  time: 300,  prereq: null,
+        r_cryo:      { name: 'Cryo Loop Research',       icon: '❄️', group: 'Drone upgrades',    cost: 5,  time: 300,  prereq: null,
                        unlocks: { type: 'droneUpgrade', drone: 'coolant',  id: 'cryo' } },
-        r_drive:     { name: 'Resonant Drive Research',  icon: '🌀', group: 'Drone upgrades',    cost: 5,  time: 420,  prereq: null,
+        r_drive:     { name: 'Resonant Drive Research',  icon: '🌀', group: 'Drone upgrades',    cost: 6,  time: 420,  prereq: null,
                        unlocks: { type: 'droneUpgrade', drone: 'driller',  id: 'drive' } },
-        r_tools:     { name: 'Precision Tools Research', icon: '🛠️', group: 'Drone upgrades',    cost: 6,  time: 540,  prereq: null,
+        r_tools:     { name: 'Precision Tools Research', icon: '🛠️', group: 'Drone upgrades',    cost: 7,  time: 540,  prereq: null,
                        unlocks: { type: 'droneUpgrade', drone: 'mechanic', id: 'tools' } },
-        r_sonar:     { name: 'Deep Sonar Research',      icon: '📡', group: 'Drone upgrades',    cost: 5,  time: 420,  prereq: 'r_scouter',
+        r_sonar:     { name: 'Deep Sonar Research',      icon: '📡', group: 'Drone upgrades',    cost: 6,  time: 420,  prereq: 'r_scouter',
                        unlocks: { type: 'droneUpgrade', drone: 'scouter',  id: 'sonar' } },
-        r_rocket:    { name: 'Rocket Lift Research',     icon: '🚀', group: 'Drone upgrades',    cost: 7,  time: 660,  prereq: 'r_sampler',
+        r_rocket:    { name: 'Rocket Lift Research',     icon: '🚀', group: 'Drone upgrades',    cost: 8,  time: 660,  prereq: 'r_sampler',
                        unlocks: { type: 'droneUpgrade', drone: 'sampler',  id: 'rocket' } },
 
         // --- Skill tree ---
@@ -2034,13 +2040,13 @@ const CREW = {
                        unlocks: { type: 'skillTier', tier: 'J' } },
 					   
 		// --- Room upgrades ---
-		r_lab_up:	 { name: 'Better equipment',		icon:'🔧', group: 'Room upgrades', cost: 4, time: 360, prereq: 'r_sampler',
+		r_lab_up:	 { name: 'Better equipment',		icon:'🔧', group: 'Room upgrades', cost: 6, time: 360, prereq: 'r_sampler',
 					   unlocks: { type: 'roomUpgrade', room: 'lab', level: 4 } },
-		r_ref_up:	 { name: 'Stronger smelters',		icon:'🔥', group: 'Room upgrades', cost: 4, time: 360, prereq: 'r_transfer',
+		r_ref_up:	 { name: 'Stronger smelters',		icon:'🔥', group: 'Room upgrades', cost: 6, time: 360, prereq: 'r_transfer',
 					   unlocks:	{ type: 'roomUpgrade', room: 'refinery', level: 4	} },
-		r_bay_up:	 { name: 'Larger Bay',				icon:'🛰', group: 'Room upgrades', cost: 4, time: 360, prereq: 'r_motors',
+		r_bay_up:	 { name: 'Larger Bay',				icon:'🛰', group: 'Room upgrades', cost: 6, time: 360, prereq: 'r_motors',
 					   unlocks:	{ type: 'roomUpgrade', room: 'droneBay', level: 4	} },
-		r_crw_up:	 { name: 'Bunk Bed Innovations',	icon:'📚', group: 'Room upgrades', cost: 4, time: 360, prereq: 'r_mk3',
+		r_crw_up:	 { name: 'Bunk Bed Innovations',	icon:'📚', group: 'Room upgrades', cost: 6, time: 360, prereq: 'r_mk3',
 					   unlocks: { type: 'roomUpgrade', room: 'housing', level: 4	} },
     };
 
@@ -2279,6 +2285,7 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
             alloys: 0, refinery: newRefineryState(), // Alloys and the refinery both reset every run
             drones: newDroneState(),                 // drones reset every run too
 			crew: [],
+			crewPaid: [],
 			crewCooldowns: {},
             roomsLocked: false,                      // true once you start drilling: installed rooms can't be removed until the next run
             miniRefineryTimer: 0,                    // seconds toward the Mini Refinery's next Alloy
@@ -2294,7 +2301,7 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
 		gameState.favoriteSlots     = gameState.favoriteSlots.slice(0, gameState.mods.favoriteLimit);			
 
         // Ascension perks that shape the START of a run
-        const tiers = 'ABCDEFGHIJ';
+        const tiers = 'ABCDEFGHIJK';
         if (gameState.mods.startTier > 0) {   // Foundry Memory / Master Blueprints
             gameState.unlockedSkills = Object.keys(SKILLS).filter(id => tiers.indexOf(id[0]) < gameState.mods.startTier);
             recalculateMods();
@@ -2354,14 +2361,16 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
             heatRateBonus: 0, powerConsumptionFactor: 1, critMultiplier: 1, heatFactor: 1,
             coolingFactor: 1, megaCritMultiplier: 1, drillSpeedMultiplier: 1, drillSpeedFinalMult: 1,
             integrityWearFactor: 1, caveAdapted: false,
-            compoundInterest: 0, deepEventBonus: 0, goldenAge: false, deepDrop: 0, secondWind: false,
+            compoundInterest: 0, deepEventBonus: 0, goldenAge: false, deepDrop: 0,
             recordDepthBonus: 0, startTier: 0, sampleBonusPrp: 0, sampleDiscount: 0,
             droneStart: false, droneScrapRefund: 0, refineryStartTier: 0,   // Swarm path
 			favoriteLimit: 1, trueBanish: false, freeItemChance: 0,
 			scanDurationBonus: 0,   // extra seconds of Scan Boost
 			scanSpeedBonus: 0,      // extra speed multiplier (2.5x becomes 3.0x with +0.5)
 			scanCostReduction: 0,   // 0.2 = Scan Boost costs 20% less Ore
-			extraSecondWinds: 0,
+			secondWinds : 0,
+			autoSlots: 0,
+			
 		};
         for (const skillId of gameState.unlockedSkills) {
             if (SKILLS[skillId]?.bonus) applyBonusToMods(SKILLS[skillId].bonus);
@@ -2461,8 +2470,7 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
         checkChallenges();   // every frame, so "before you pass Xm" goals are judged exactly
 
         if (gameState.temperature >= 100 || gameState.oxygen <= 0) {
-            const maxWinds = (gameState.mods.secondWind ? 1 : 0) + gameState.mods.extraSecondWinds;
-			if (gameState.secondWindCount < maxWinds) triggerSecondWind();
+			if (gameState.secondWindCount < gameState.mods.secondWinds) triggerSecondWind();
             else { handleGameOver(gameState.temperature >= 100 ? 'Critical overheat' : 'Oxygen depletion'); return; }
         }
 
@@ -2778,6 +2786,8 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
         if (active.includes('power'))  autoRestore('power',     'maxPower',     getPowerRefillCost(),  'powerRefills',  c => `Auto-Power refilled for ${c} Ore.`);
         if (active.includes('repair')) autoRestore('integrity', 'maxIntegrity', getRepairCost(),       'repairs',       c => `Auto-Repair fixed the bit for ${c} Ore.`);
     }
+	
+	function getAutoSlots() { return AUTO_SLOTS + gameState.mods.autoSlots; }
 
     // Called when the player clicks one of the routine buttons.
     function toggleAutoRoutine(id) {
@@ -2788,8 +2798,8 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
             active.splice(i, 1);
             if (id === 'cool') gameState.autoResumeDrill = false;   // don't surprise-restart the drill later
             gameState.message = `${AUTO_ROUTINES[id].name} switched off.`;
-        } else if (active.length >= AUTO_SLOTS) {         // all slots full
-            gameState.message = `All ${AUTO_SLOTS} automation slots are in use. Switch one off first.`;
+        } else if (active.length >= getAutoSlots() ) {         // all slots full
+            gameState.message = `All ${getAutoSlots()} automation slots are in use. Switch one off first.`;
         } else {                                          // free slot -> turn it on
             active.push(id);
             gameState.message = `${AUTO_ROUTINES[id].name} switched on.`;
@@ -4355,13 +4365,11 @@ function isAtSurface()  { return !gameState.roomsLocked; }   // true until you s
 function recruitCrew(id) {
     const c = CREW[id];
     if (gameState.gameOver || gameState.isPaused || gameState.crew.includes(id)) return;
-    if (!isAtSurface())                          gameState.message = 'You can only recruit at the surface.';
+    if (!isAtSurface())                               gameState.message = 'You can only recruit at the surface.';
     else if (gameState.crew.length >= getCrewSpace()) gameState.message = 'Crew Housing is full.';
-    else if (gameState.salvage < c.cost)         gameState.message = `Need ${c.cost} Salvage.`;
     else {
-        gameState.salvage -= c.cost;
         gameState.crew.push(id);
-        recalculateMods();                       // switches passive bonuses on
+        recalculateMods();
         gameState.message = `${c.name} joined the crew.`;
     }
     updateUI();
@@ -4370,7 +4378,6 @@ function recruitCrew(id) {
 function dismissCrew(id) {
     if (gameState.gameOver || gameState.isPaused || !isAtSurface() || !gameState.crew.includes(id)) return;
     gameState.crew = gameState.crew.filter(x => x !== id);
-    gameState.salvage += CREW[id].cost;          // full refund, since you haven't drilled yet
     recalculateMods();
     updateUI();
 }
@@ -4387,6 +4394,14 @@ function useCrewAbility(id) {
 // Runs every frame: counts down cooldowns and runs passive "tick" abilities
 function tickCrew(dt) {
     for (const id of gameState.crew) {
+	const { depth, pct } = CREW[id].contract;
+if (gameState.depth >= depth && !gameState.crewPaid.includes(id)) {
+    const payment = gameState.ore * pct;
+    gameState.ore -= payment;
+    gameState.crewPaid.push(id);
+    gameState.message = `Paid ${CREW[id].name}'s contract: ${fmt(payment)} Ore.`;
+    logEvent(`${gameState.depth.toFixed(0)}m — ${gameState.message}`);
+}
         if (gameState.crewCooldowns[id] > 0) gameState.crewCooldowns[id] = Math.max(0, gameState.crewCooldowns[id] - dt);
         if (CREW[id].tick) CREW[id].tick(dt);
     }
@@ -4397,7 +4412,7 @@ let _lastCrewKey = null;
 function updateCrewPanel() {
     if (!isPanelOpen('crew-sidebar')) return;
     const gs = gameState;
-    const key = JSON.stringify([gs.crew, gs.salvage, isAtSurface(), getCrewSpace(), gs.isPaused, gs.gameOver]);
+    const key = JSON.stringify([gs.crew, gs.crewPaid, isAtSurface(), getCrewSpace(), gs.isPaused, gs.gameOver]);
     if (key === _lastCrewKey) return;            // nothing changed, so don't rebuild the buttons
     _lastCrewKey = key;
 
@@ -4408,11 +4423,14 @@ function updateCrewPanel() {
         const c = CREW[id];
         const hired = gs.crew.includes(id);
         const canAct = isAtSurface() && !gs.isPaused && !gs.gameOver;
-        const ok = canAct && (hired || (gs.crew.length < getCrewSpace() && gs.salvage >= c.cost));
-        const label = hired ? 'Dismiss' : `Recruit (${c.cost === 0 ? 'Free' : c.cost + ' Salvage'})`;
+        const ok = canAct && (hired || gs.crew.length < getCrewSpace());
+			const label = hired ? 'Dismiss' : 'Recruit';
+			const contract = gs.crewPaid.includes(id) ? '✔ Contract paid'
+    : `📜 Pay ${Math.round(c.contract.pct * 100)}% of your Ore at ${c.contract.depth.toLocaleString()}m`;
         return `<div class="bg-gray-800 p-3 rounded-lg border-2 ${hired ? 'border-green-600' : 'border-gray-700'}">
             <p class="font-bold text-white">${c.icon} ${c.name} <span class="text-xs text-gray-400">(${c.type})</span></p>
             <p class="text-sm text-gray-300">${c.desc}</p>
+			<p class="text-xs text-yellow-300 mt-1">${contract}</p>
             <button onclick="${hired ? 'dismissCrew' : 'recruitCrew'}('${id}')" ${ok ? '' : 'disabled'}
                 class="mt-2 w-full p-2 rounded-lg text-white text-sm font-bold ${ok ? 'bg-orange-700 hover:bg-orange-500' : 'bg-gray-700 opacity-60'}">${label}</button>
         </div>`;
@@ -4648,12 +4666,12 @@ function updateCrewAbilities() {
             return;
         }
         const active = gameState.autoActive;
-        const key = active.join(',');
+        const key = active.join(',') + '|' + getAutoSlots();
         if (key === _lastAutoKey) return;
         _lastAutoKey = key;
 
         panel.classList.remove('hidden');
-        const full = active.length >= AUTO_SLOTS;
+        const full = active.length >= getAutoSlots() ;
         const buttons = Object.keys(AUTO_ROUTINES).map(id => {
             const r = AUTO_ROUTINES[id];
             const on = active.includes(id);
@@ -4668,7 +4686,7 @@ function updateCrewAbilities() {
         panel.innerHTML = `
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-lg font-bold text-sky-300">Autonomous Operations</h3>
-                <span class="text-sm text-gray-400">Slots: ${active.length}/${AUTO_SLOTS} · refills cost ${AUTO_COST_MULT}x Ore</span>
+                <span class="text-sm text-gray-400">Slots: ${active.length}/${getAutoSlots()} · refills cost ${AUTO_COST_MULT}x Ore</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${buttons}</div>`;
     }
@@ -5357,16 +5375,17 @@ function updateCrewAbilities() {
     // ============================================================
     const DEV_BLOG = [
         {
-            title: 'Upgraded Rooms',
-            date: '2026-12-7', tag: 'Update Feature',
+            title: 'Contracts',
+            date: '2026-12-8', tag: 'Update Feature',
             body: [
-                { heading: 'New Research' },
-                'There are 4 new research options in the laboratory, allowing you to upgrade rooms to tier 4!',
-				'Tier 4 upgrades cost no more space than tier 3 but are costly in salvage instead',
-				'Each one is quite powerful, so make sure to try them out!',
-				{ heading: 'Smelter Fix' },
-				'The smelter crewmate has been fixed and now makes sure the main refinery runs faster',
-				'Before it only sped up the mini refinery which was a bug but it should work properly now',
+                { heading: 'Crew Contracts' },
+                'Now to hire a crewmate you have to make a big investment',
+				'Different crewmates have different contracts but all of them operate on the same basis',
+				'Once you reach a certain depth you must pay a certain percent of your total ore',
+				{ heading: 'Finished tier 11 upgrades' },
+				'The final upgrade for tier 11 is now working properly, giving you acsess to 3 operations to automate',
+				{ heading: 'A second second wind' }
+				'The medic now works giving you a second use of the second wind ability',
             ],
         },
     ];
@@ -5527,7 +5546,7 @@ function updateCrewAbilities() {
         initializeGame();
 
         // 2) Skills: every skill up to the chosen tier (devAddSkill also adds prerequisites and ignores depth/price)
-        const tiers = 'ABCDEFGHIJ';
+        const tiers = 'ABCDEFGHIJK';
         if (p.skillTier) Object.keys(SKILLS).filter(id => tiers.indexOf(id[0]) <= tiers.indexOf(p.skillTier)).forEach(devAddSkill);
         (p.skills || []).forEach(devAddSkill);
         gameState.run.skillsBought = 0;   // preload skills are free, so they must not count toward Salvage
@@ -5650,6 +5669,7 @@ function updateCrewAbilities() {
         gameState.run.skillsBought = Math.max(0, gameState.run.skillsBought - toRemove.size);   // removed skills stop counting
         recalculateMods();
         if (!gameState.mods.autoOps) gameState.autoActive = [];   // Autonomous Operations is gone, so switch its routines off
+		gameState.autoActive = gameState.autoActive.slice(0, getAutoSlots());
         const extra = toRemove.size - 1;
         devDone(`removed ${SKILLS[id].name}` + (extra > 0 ? ` and ${extra} skill${extra === 1 ? '' : 's'} that needed it.` : '.'));
     }
@@ -5950,7 +5970,7 @@ function updateCrewAbilities() {
 
         // --- 8) Skills & perks ---
         const owned = gs.unlockedSkills;
-        const flags = ['scanner', 'autoOps', 'caveAdapted', 'goldenAge', 'secondWind', 'trueBanish'].filter(k => m[k]);
+        const flags = ['scanner', 'autoOps', 'caveAdapted', 'goldenAge', 'trueBanish'].filter(k => m[k]);
         const skillsHTML =
             row('Skills owned', `${owned.length} / ${Object.keys(SKILLS).length}`) +
             `<p class="dev-ins-note" style="margin:0 0 0.3rem">${owned.length ? owned.join(', ') : 'none'}</p>` +
