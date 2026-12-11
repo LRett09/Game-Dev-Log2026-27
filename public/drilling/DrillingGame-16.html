@@ -950,7 +950,7 @@
     // ============================================================
     const PATCH_NOTES = [
 		{
-			version: 'v1.6', date: '2026-12-8',
+			version: 'v1.6', date: '2026-12-11',
 			changes: [
 				'Fixed how some modules work, making sure bonuses are applied correctly',
 				'Power loss and heat gain modifiers now stack properly',
@@ -962,6 +962,8 @@
 				'Added in the first crewmates. Hire them with contracts!',
 				'New research lets you buy tier 4 room upgrades',
 				'Tier 11 upgrades including an upgrade to autonomous operations',
+				'New stalling mechanic to make some events more interactive and thoughtful.',
+				'A new event, changes to the crystal event, and a new random chance to stall the drill for 5 seconds',
 				]
 				},
 		{
@@ -1589,6 +1591,8 @@ const CREW = {
           text: 'ABRASIVE ROCK. The bit is grinding itself down.',      effect: { wearMult: 2.5 } },
         { id: 'brownout', name: 'Reactor Brownout',  bad: true,  minKm: 4,   weight: 2, duration: 20,
           text: 'REACTOR BROWNOUT. Power draw doubled until it stabilises.', effect: { powerDrainMult: 2 } },
+		{ id: 'stall', name: 'Drill stalled', bad: true, minKm: 2, weight: 2, duration: 5,
+		  text: 'DRILL STALLED. Unable to begin drilling for some time.', effect: { stall: 5 } },
         { id: 'vein',     name: 'Rich Vein',         bad: false, minKm: 0,   weight: 3, duration: 20,
           text: 'RICH VEIN! Triple ore while it lasts.',                effect: { oreMult: 3 } },
         { id: 'fissure',  name: 'Cooling Fissure',   bad: false, minKm: 0,   weight: 2,
@@ -1617,6 +1621,19 @@ const CREW = {
               { label: '🧱 Well-shored tunnel', desc: () => '-50% bit wear for 60s.',
                 apply: () => { addTimedEffect('shored', 'Shored Tunnel', false, 60, { wearMult: 0.5 }); return 'Took the well-shored tunnel.'; } },
           ] },
+		  
+		{ id: 'fork2', icon: '🔀', name: 'Four way split!', minKm: 0.3, weight: 2,
+		  text: 'The path goes out in four directions! Pick a path',
+		  options: [
+              { label: '⬇️ Steep descent', desc: () => '+50% Drill Speed but +50% Heat gain for 40s.',
+                apply: () => { addTimedEffect('steep', 'Steep Descent', false, 40, { speedMult: 1.5, heatMult: 1.5 }); return 'Took the steep descent.'; } },			
+              { label: '🧱 Well-shored tunnel', desc: () => '-50% bit wear for 60s.',
+                apply: () => { addTimedEffect('shored', 'Shored Tunnel', false, 60, { wearMult: 0.5 }); return 'Took the well-shored tunnel.'; } },
+			  { label: '❄️ Glacial cavern', desc: () => '-20% heat gain but -10% drill speed for 60s.',
+				apply: () => { addTimedEffect('iced', 'Glacial Cavern', false, 60, { heatMult: 0.8, speedMult: 0.9 }); return 'Took the glacial cavern.'; } },
+			  { label: '🔥 Scorching path', desc: () => 'x1.5 Ore but +30% heat for 30s',
+				apply: () => { addTimedEffect('scorched', 'Scorching Path', false, 30, { oreMult: 1.5, heatMult: 1.3 }); return 'Took the scorched path.'; } },
+				] },
 
         { id: 'camp', icon: '⛺', name: 'Abandoned Mining Camp', minKm: 0.3, weight: 2,
           text: 'An old crew left their camp behind. There is only time to search one part of it.',
@@ -1645,7 +1662,7 @@ const CREW = {
           text: 'The drill breaks into a cavern lined with crystal.',
           options: [
               { label: '⛏️ Mine it carefully', desc: () => `+${fmt(oreWorth(40))} Ore.`,
-                apply: () => { const o = oreWorth(40); gameState.ore += o; return `Mined ${fmt(o)} Ore of crystal.`; } },
+                apply: () => { const o = oreWorth(40); gameState.ore += o; stallDrill(8); return `Mined ${fmt(o)} Ore of crystal.`; } },
               { label: '🧨 Blast it open', desc: () => `+${fmt(oreWorth(110))} Ore, but -25 integrity and +30% Heat.`,
                 apply: () => { const o = oreWorth(110); gameState.ore += o; gameState.integrity = Math.max(0, gameState.integrity - 25);
                                gameState.temperature = Math.min(99, gameState.temperature + 30); return `Blasted the cavern for ${fmt(o)} Ore.`; } },
@@ -2265,7 +2282,7 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
             power: 100, oxygen: 100, integrity: 100, temperature: 0,
             // (max stats and the other base stats are set by applyPermanentBonuses() below)
             baseDrillingPowerConsumption: 2, baseIdlingPowerConsumption: 1, baseOxygenConsumption: 2,
-            boostTimeRemaining: 0, boostCooldownRemaining: 0,
+            boostTimeRemaining: 0, boostCooldownRemaining: 0, stallRemaining: 0,
             activeEffects: [], nextEventIn: rollNextEventDelay(0), eventLog: [],
             modules: { drillHead: 'balanced', reactorCore: 'stable', hullPlating: 'standard' },
             unlockedModuleSlots: { drillHead: true, reactorCore: true, hullPlating: true },
@@ -2444,6 +2461,12 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
 
         if (gameState.boostTimeRemaining  > 0) gameState.boostTimeRemaining  = Math.max(0, gameState.boostTimeRemaining  - dt);
         if (gameState.boostCooldownRemaining > 0) gameState.boostCooldownRemaining = Math.max(0, gameState.boostCooldownRemaining - dt);
+		
+		if (gameState.stallRemaining > 0) {
+			gameState.stallRemaining = Math.max(0, gameState.stallRemaining - dt);
+			gameState.drilling = false;   // forced off every frame while stalled
+			if (gameState.stallRemaining === 0) gameState.message = 'The drill is free again. Back to work!';
+		}
 
         tickEffects(dt);
         handleTemperatureUpdate(dt);
@@ -2577,6 +2600,7 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
             return;
         }
         if (def.apply) def.apply(km, resist);
+		if (def.stall) stallDrill(def.stall);
         if (def.duration) {
             const dur = def.bad ? def.duration * (1 - resist * 0.5) : def.duration;
             gameState.activeEffects = gameState.activeEffects.filter(e => e.id !== def.id);
@@ -2611,16 +2635,23 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
 
     // Use inside an option's apply() to leave the drill stopped after the choice
     function keepDrillStopped() { gameState.choiceWasDrilling = false; }
+	
+	// Stops the drill for `seconds`. If it is already stalled, we keep whichever time is longer.
+	function stallDrill(seconds) {
+		gameState.stallRemaining = Math.max(gameState.stallRemaining, seconds);
+		gameState.drilling = false;
+		gameState.choiceWasDrilling = false;   // so a choice pop-up doesn't turn the drill back on afterwards
+	}
 
     function rollNextCrossroadsDepth(fromDepth) {
         return fromDepth + rollNextGap(fromDepth, CROSSROADS_BASE_INTERVAL, CROSSROADS_DEPTH_SCALE);
     }
 
     // Picks a random crossroads you are deep enough for (weighted) and shows it
-    function openCrossroads() {
+    function openCrossroads(ignoreDepth = false) {
         gameState.nextCrossroadsDepth = rollNextCrossroadsDepth(gameState.depth);   // always schedule the next one
         const km   = getKm();
-        const pool = CROSSROADS.filter(c => km >= c.minKm);
+        const pool = ignoreDepth ? CROSSROADS : CROSSROADS.filter(c => km >= c.minKm);
         if (!pool.length) return false;
         const chosen = pickOneWeighted(pool, c => c.weight);
         logEvent(`${gameState.depth.toFixed(0)}m — Crossroads: ${chosen.name}.`);
@@ -2826,6 +2857,10 @@ function getScanBoostOreCost()    { return Math.ceil(SCAN_BOOST_ORE_COST * Math.
             gameState.message = devPausedGame
                 ? 'The game is paused while Dev Mode is open. Close the dev panel (or untick its pause box) to drill.'
                 : 'The game is paused. Press "Resume game" to drill.';
+				if (gameState.stallRemaining > 0) {
+				gameState.message = `The drill is stalled for ${Math.ceil(gameState.stallRemaining)} more seconds.`;
+				return updateUI();
+				}
             return updateUI();
         }
         if (!gameState.drilling && gameState.power <= 0) {
@@ -4598,7 +4633,9 @@ function updateCrewAbilities() {
 
     // Drill, refill, repair and pause buttons
     function updateControlButtons() {
-        ui['drill-button'].innerText = gameState.drilling ? 'Stop drill' : 'Start drill';
+        ui['drill-button'].innerText = gameState.stallRemaining > 0	
+			? `Stalled (${Math.ceil(gameState.stallRemaining)}s)`
+			: (gameState.drilling ? 'Stop drill' : 'Start drill');
         ui['drill-button'].classList.toggle('bg-red-600',   gameState.drilling);
         ui['drill-button'].classList.toggle('bg-green-600', !gameState.drilling);
 
@@ -5375,17 +5412,22 @@ function updateCrewAbilities() {
     // ============================================================
     const DEV_BLOG = [
         {
-            title: 'Contracts',
-            date: '2026-12-8', tag: 'Update Feature',
+            title: 'The full update!',
+            date: '2026-12-11', tag: 'New Update',
             body: [
-                { heading: 'Crew Contracts' },
-                'Now to hire a crewmate you have to make a big investment',
-				'Different crewmates have different contracts but all of them operate on the same basis',
-				'Once you reach a certain depth you must pay a certain percent of your total ore',
-				{ heading: 'Finished tier 11 upgrades' },
-				'The final upgrade for tier 11 is now working properly, giving you acsess to 3 operations to automate',
-				{ heading: 'A second second wind' },
-				'The medic now works giving you a second use of the second wind ability',
+                { heading: 'Crewmates' },
+                'After ascending at least one time, you can now hire crewmates!',
+				'There are 7 crewmates as of this update. 3 have passive abilities and 4 have active abilities.',
+				{ heading: 'Tier 11 Upgrades' },
+				'A new tier of tier 11 upgrades that bring new power to the depths!',
+				'This tier is named Embrace the Depths because it is about giving you better control over your drill and an easier life down in the caves.',
+				{ heading: 'Events and stalling' },
+				'There is a brand new event with some new tunnel types to explore, but be wary.',
+				'The drill can now sometimes stall randomly or from an event change to how the crystal event works.',
+				{ heading: 'What's Next?' },
+				'There is one final update planned which will be update 2.0.',
+				'It will include alot of quality of life features as well as some other major features like:',
+				'Two new resources: fuel and radiation, new events, crewmates, a new module, and more!',
             ],
         },
     ];
@@ -6105,8 +6147,7 @@ function updateCrewAbilities() {
     }
 
     function devOpenCrossroads() {
-        if (gameState.gameOver || gameState.inShop || gameState.inChoice) return;   // works while dev-paused too
-        if (!openCrossroads()) { gameState.message = '🛠 Dev: no crossroads available at this depth.'; updateUI(); }
+        if (!openCrossroads(true)) { gameState.message = '🛠 Dev: no crossroads available at this depth.'; updateUI(); }
     }
 
     function devCompleteChallenge() {
