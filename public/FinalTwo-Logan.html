@@ -3,7 +3,7 @@
 //GLOBAL VARIABLES
 
 	let myHealth = 5
-	let myGravity = 5
+	let myGravity = 3
 	let myClock
 	
 //GLOBAL FUNCTIONS
@@ -28,12 +28,17 @@ function myHitOther(my1,my2){
 
 //Calls myHitOther (x,y) for two objects
 function myCheckHit(){
-	   document.all.myHealth.innerHTML = myHealth  // show the score
-
    if ( myHitOther('myPlayer','myBullet') ){
-      document.getElementById('myPlayer').style.left = '20px'
       myHealth -= 1
-   }   
+      myResetBullet()
+   }
+
+   document.getElementById('myHealth').innerHTML = myHealth
+
+   if (myHealth <= 0){
+      clearInterval(myClock)
+      document.getElementById('myHealth').innerHTML = 'GAME OVER'
+   }
 }
 
 //Make the bullet fall
@@ -41,6 +46,11 @@ function myDoGravity(){
 	let myBulletPos = document.getElementById('myBullet')
 	let myBulletTop = parseInt(myBulletPos.style.top)
 	myBulletPos.style.top = (myBulletTop + myGravity) + 'px'
+
+	//If the bullet reaches the bottom of the window, do myResetBullet
+	if (myBulletTop > window.innerHeight){
+		myResetBullet()
+	}
 }
 
 //Automatically do gravity and check for collisions
@@ -49,16 +59,21 @@ function myAuto(){
   myClock = setInterval(function() {
       myDoGravity()
       myCheckHit()  
-  }, 100)
+  }, 20)
 
+}
+
+//respawns the bullet at a random location at the top of the screen
+function myResetBullet(){
+  let myBulletEl = document.getElementById('myBullet')
+  myBulletEl.style.top = '0px'
+  myBulletEl.style.left = Math.floor(Math.random() * (window.innerWidth - 100)) + 'px'
 }
 
 </script>
 
 <!-- Basic Movement. wasd = up, left, down, right -->
 <body id="myBody" style="background-repeat:repeat; background-size: 40%" background="images/StarryBack.png"  onkeydown="{
-
-   document.all.myText01.value = event.key
 
    if (event.key == 'd') { 
      document.getElementById('myPlayer').style.left = parseInt(document.getElementById('myPlayer').style.left) + 10 + 'px'
@@ -78,10 +93,10 @@ function myAuto(){
 
 }">
 
-<div id="myHealth">5</div>
+<div id="myHealth" style="color:red">5</div>
 
-<img id="myPlayer" src="images/myPlayer.gif"  style="position:absolute; width:100px; height:80px; left: 50px; top:190px;">
-<img id="myBullet" src="myBullet02.png"  style="position:absolute; width:100px; height:80px; left:350px; top:190px;">
+<img id="myPlayer" src="images/myPlayer.gif"  style="position:absolute; width:100px; height:80px; left: 900px; top:400px;">
+<img id="myBullet" src="myBullet02.png"  style="position:absolute; width:100px; height:80px; left:350px; top:0px;">
 
 <script>
 myAuto()
