@@ -55,7 +55,7 @@ function myCheckHit(){
 
   if (myHealth <= 0){
     clearInterval(myClock)
-    document.getElementById('myHealth').innerHTML = 'GAME OVER'
+    document.getElementById('myHealth').innerHTML = 'OUT OF HEALTH. GAME OVER'
   }
 }
 
@@ -94,6 +94,7 @@ function myAddBullet(){
 //Game Difficulty increases over time. For balancing reference this mostly.
 function myMakeHarder(){
   myTime += 1
+  document.getElementById('myTime').innerHTML += 1
 
   // gradually speed up: a tiny bit faster every tick, capped at 15
   myGravity = Math.min(myGravity + 0.005, 15)
@@ -128,6 +129,7 @@ function myMakeHarder(){
 }">
 
 <div id="myHealth" style="color:red">5</div>
+<div id="myTime" style="color:red">0</div>
 
 <img id="myPlayer" src="images/myPlayer.gif"  style="position:absolute; width:100px; height:80px; left: 900px; top:400px;">
 
