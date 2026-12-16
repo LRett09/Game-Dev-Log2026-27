@@ -2,16 +2,33 @@
 
 //GLOBAL VARIABLES
 
-	let myHealth = 5
+	let myHealth = 5 
 	let myGravity = 3
 	let myClock
-	let myBullets = []
-	let myBulletCount = 0
-	let myTicks = 0
-	let mySeconds = 0
-	let myTimer
+	let myBullets = []; let myBulletCount = 0
+	let myTicks = 0; let mySeconds = 0; let mySecondsClock
+	let myDashReady = true; let myDashing = false; let myDashDistance = 250
+	let myDirX = 0; let myDirY = -1
+	let mySettings
+	let myDifficulties = {
+		easy:   { health: 8, gravity: 2, speedUp: 0.003, bulletEvery: 300, maxBullets: 6,  dashCooldown: 2000 },
+		normal: { health: 5, gravity: 3, speedUp: 0.005, bulletEvery: 200, maxBullets: 10, dashCooldown: 3000 },
+		hard:   { health: 3, gravity: 4, speedUp: 0.008, bulletEvery: 120, maxBullets: 15, dashCooldown: 4000 }
+		}
 	
 //GLOBAL FUNCTIONS
+
+//sets the difficulty options for the run and triggers bullet spawning, the timer, and the gravity
+function myStartGame(myLevel){
+  mySettings = myDifficulties[myLevel]
+  myHealth = mySettings.health
+  myGravity = mySettings.gravity
+  document.getElementById('myMenu').style.display = 'none'
+
+  myAddBullet()
+  myTimeTracker()
+  myAuto()
+}
 
 //checks hits, if two objects hit returns myHitOther(x,y) true
 function myHitOther(my1,my2){
@@ -31,6 +48,24 @@ function myHitOther(my1,my2){
    }   return false
 }
 
+//Checks if two things have hit eachother and handles health
+function myCheckHit(){
+  for (let myId of myBullets){
+    if ( myHitOther('myPlayer', myId) && myDashing == false ){
+      myHealth -= 1
+      myResetBullet(myId)
+    }
+  }
+
+  document.getElementById('myHealth').innerHTML = myHealth
+
+  if (myHealth <= 0){
+    clearInterval(myClock)
+	clearInterval(myTimeTracker)
+    document.getElementById('myHealth').innerHTML = 'OUT OF HEALTH. GAME OVER.'
+  }
+}
+
 //Send all bullets downwards towards the player, respawns them if they reach the bottom
 function myDoGravity(){
   for (let myId of myBullets){
@@ -41,24 +76,6 @@ function myDoGravity(){
     if (myBulletTop > window.innerHeight){
       myResetBullet(myId)
     }
-  }
-}
-
-//Checks if two things have hit eachother and handles health
-function myCheckHit(){
-  for (let myId of myBullets){
-    if ( myHitOther('myPlayer', myId) ){
-      myHealth -= 1
-      myResetBullet(myId)
-    }
-  }
-
-  document.getElementById('myHealth').innerHTML = myHealth
-
-  if (myHealth <= 0){
-    clearInterval(myClock)
-	clearInterval(myTimer)
-    document.getElementById('myHealth').innerHTML = 'OUT OF HEALTH. GAME OVER'
   }
 }
 
@@ -102,17 +119,47 @@ function myAddBullet(){
   myResetBullet(myNewBullet.id)
 }
 
-//Game Difficulty increases over time. For balancing reference this mostly.
+//Game Difficulty increases over time. This changes based on your difficulty, which can be balanced at the top
 function myMakeHarder(){
   myTicks += 1
-  
-  // gradually speed up: a tiny bit faster every tick, capped at 15
-  myGravity = Math.min(myGravity + 0.005, 15)
 
-  // every 200 ticks (about 20 seconds), add a bullet, up to 10 total
-  if (myTicks % 200 == 0 && myBullets.length < 10){
+  myGravity = Math.min(myGravity + mySettings.speedUp, 15)
+
+  if (myTicks % mySettings.bulletEvery == 0 && myBullets.length < mySettings.maxBullets){
     myAddBullet()
   }
+}
+
+function myDash() {
+	if (mySettings == undefined || !myDashReady || myHealth <= 0) return
+	
+  let myPlayerEl = document.getElementById('myPlayer')
+  let myNewLeft = parseInt(myPlayerEl.style.left) + myDirX * myDashDistance
+  let myNewTop  = parseInt(myPlayerEl.style.top)  + myDirY * myDashDistance
+
+  // keep the player on screen
+  myNewLeft = Math.max(0, Math.min(myNewLeft, window.innerWidth - 100))
+  myNewTop  = Math.max(0, Math.min(myNewTop,  window.innerHeight - 80))
+
+  myPlayerEl.style.left = myNewLeft + 'px'
+  myPlayerEl.style.top  = myNewTop + 'px'
+
+  myDashReady = false
+  myDashing = true
+  myPlayerEl.style.opacity = 0.4
+  document.getElementById('myDashStatus').innerHTML = 'Dash: recharging...'
+
+  // invulnerability ends after 300 milliseconds
+  setTimeout(function(){
+    myDashing = false
+    myPlayerEl.style.opacity = 1
+  }, 300)
+
+  // dash comes back after the cooldown
+  setTimeout(function(){
+    myDashReady = true
+    document.getElementById('myDashStatus').innerHTML = 'Dash: READY'
+  }, mySettings.dashCooldown)
 }
 
 </script>
@@ -138,15 +185,29 @@ function myMakeHarder(){
 
 }">
 
+<div id="myMenu" style="position:absolute; left:0; top:0; width:100%; height:100%; background:black; color:white; text-align:center; z-index:10">
+  <h1>Choose Difficulty</h1>
+  <button onclick="myStartGame('easy')">Easy</button>
+  <button onclick="myStartGame('normal')">Normal</button>
+  <button onclick="myStartGame('hard')">Hard</button>
+</div>
+
 <div id="myHealth" style="color:red">5</div>
 <div id="myTime" style="color:yellow">0</div>
+<div id="myDashStatus" style="color:cyan">READY</div>
 
 <img id="myPlayer" src="images/myPlayer.gif"  style="position:absolute; width:100px; height:80px; left: 900px; top:400px;">
 
 <script>
-myAddBullet()
-myTimeTracker()
-myAuto()
+
+//Tracking what direction you last moved in and triggering the dash
+document.addEventListener('keydown', function(event){
+  if (event.key == 'd') { myDirX = 1;  myDirY = 0 }
+  if (event.key == 'a') { myDirX = -1; myDirY = 0 }
+  if (event.key == 's') { myDirX = 0;  myDirY = 1 }
+  if (event.key == 'w') { myDirX = 0;  myDirY = -1 }
+  if (event.key == ' ') { myDash() }
+})
 </script>
 
 </body>
