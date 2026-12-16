@@ -7,7 +7,9 @@
 	let myClock
 	let myBullets = []
 	let myBulletCount = 0
-	let myTime = 0
+	let myTicks = 0
+	let mySeconds = 0
+	let myTimer
 	
 //GLOBAL FUNCTIONS
 
@@ -55,6 +57,7 @@ function myCheckHit(){
 
   if (myHealth <= 0){
     clearInterval(myClock)
+	clearInterval(myTimer)
     document.getElementById('myHealth').innerHTML = 'OUT OF HEALTH. GAME OVER'
   }
 }
@@ -67,8 +70,16 @@ function myAuto(){
       myCheckHit() 
 	  myMakeHarder()
   }, 20)
-
 }
+
+//Tracks time in seconds at top
+function myTimeTracker() {
+  mySeconds = setInterval(function () {
+  mySeconds += 1
+  document.getElementById('myTime').innerHTML = mySeconds
+  }, 1000)
+}
+
 
 //spawns and staggers bullets positions
 function myResetBullet(myId){
@@ -93,14 +104,13 @@ function myAddBullet(){
 
 //Game Difficulty increases over time. For balancing reference this mostly.
 function myMakeHarder(){
-  myTime += 1
-  document.getElementById('myTime').innerHTML += 1
-
+  myTicks += 1
+  
   // gradually speed up: a tiny bit faster every tick, capped at 15
   myGravity = Math.min(myGravity + 0.005, 15)
 
   // every 200 ticks (about 20 seconds), add a bullet, up to 10 total
-  if (myTime % 200 == 0 && myBullets.length < 10){
+  if (myTicks % 200 == 0 && myBullets.length < 10){
     myAddBullet()
   }
 }
@@ -129,12 +139,13 @@ function myMakeHarder(){
 }">
 
 <div id="myHealth" style="color:red">5</div>
-<div id="myTime" style="color:red">0</div>
+<div id="myTime" style="color:yellow">0</div>
 
 <img id="myPlayer" src="images/myPlayer.gif"  style="position:absolute; width:100px; height:80px; left: 900px; top:400px;">
 
 <script>
 myAddBullet()
+myTimeTracker()
 myAuto()
 </script>
 
