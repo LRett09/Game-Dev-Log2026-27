@@ -13,14 +13,34 @@
 	let myDifficulties = {
 		easy:   { health: 8, gravity: 2, speedUp: 0.003, bulletEvery: 300, maxBullets: 6,  dashCooldown: 2000 },
 		normal: { health: 5, gravity: 3, speedUp: 0.005, bulletEvery: 200, maxBullets: 10, dashCooldown: 3000 },
-		hard:   { health: 3, gravity: 4, speedUp: 0.008, bulletEvery: 120, maxBullets: 15, dashCooldown: 4000 }
+		hard:   { health: 3, gravity: 4, speedUp: 0.008, bulletEvery: 120, maxBullets: 15, dashCooldown: 4000 },
 		}
 	
 //GLOBAL FUNCTIONS
 
 //sets the difficulty options for the run and triggers bullet spawning, the timer, and the gravity
 function myStartGame(myLevel){
-  mySettings = myDifficulties[myLevel]
+  if (myLevel == 'custom'){
+    mySettings = {
+      health:      Number(document.getElementById('myCustomHealth').value),
+      gravity:     Number(document.getElementById('myCustomGrav').value),
+      speedUp:     Number(document.getElementById('myCustomSpeedUp').value),
+      bulletEvery: Number(document.getElementById('myCustomBulletEvery').value),
+      maxBullets:  Number(document.getElementById('myCustomMaxBullets').value),
+      dashCooldown: Number(document.getElementById('myCustomDashCool').value)
+    }
+
+    // if any box held something that isn't a number, stop and tell the player
+    for (let myKey in mySettings){
+      if (isNaN(mySettings[myKey])){
+        alert('Please enter only numbers in every box.')
+        return
+      }
+    }
+  } else {
+    mySettings = myDifficulties[myLevel]
+  }
+
   myHealth = mySettings.health
   myGravity = mySettings.gravity
   document.getElementById('myMenu').style.display = 'none'
@@ -61,7 +81,7 @@ function myCheckHit(){
 
   if (myHealth <= 0){
     clearInterval(myClock)
-	clearInterval(myTimeTracker)
+	clearInterval(mySecondsClock)
     document.getElementById('myHealth').innerHTML = 'OUT OF HEALTH. GAME OVER.'
   }
 }
@@ -91,9 +111,9 @@ function myAuto(){
 
 //Tracks time in seconds at top
 function myTimeTracker() {
-  mySeconds = setInterval(function () {
-  mySeconds += 1
-  document.getElementById('myTime').innerHTML = mySeconds
+  mySecondsClock = setInterval(function () {
+    mySeconds += 1
+    document.getElementById('myTime').innerHTML = mySeconds
   }, 1000)
 }
 
@@ -164,6 +184,8 @@ function myDash() {
 
 </script>
 
+<title>Space Beetle</title>
+
 <!-- Basic Movement. wasd = up, left, down, right -->
 <body id="myBody" style="background-repeat:repeat; background-size: 40%" background="images/StarryBack.png"  onkeydown="{
 
@@ -189,7 +211,16 @@ function myDash() {
   <h1>Choose Difficulty</h1>
   <button onclick="myStartGame('easy')">Easy</button>
   <button onclick="myStartGame('normal')">Normal</button>
-  <button onclick="myStartGame('hard')">Hard</button>
+  <button onclick="myStartGame('hard')">Hard</button><br>
+  <h1>Custom Difficulty</h1>
+<h1>Custom Difficulty</h1>
+Health: <input id="myCustomHealth" type="number" value="5">
+Gravity: <input id="myCustomGrav" type="number" value="4"><br>
+Speed up: <input id="myCustomSpeedUp" type="number" step="0.001" value="0.008">
+Bullet every (ticks): <input id="myCustomBulletEvery" type="number" value="120"><br>
+Max bullets: <input id="myCustomMaxBullets" type="number" value="15">
+Dash cooldown (ms): <input id="myCustomDashCool" type="number" value="4000"><br>
+<button onclick="myStartGame('custom')">Custom</button>
 </div>
 
 <div id="myHealth" style="color:red">5</div>
