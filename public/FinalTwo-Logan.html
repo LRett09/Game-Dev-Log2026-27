@@ -67,8 +67,16 @@ function myMovePlayer(){
     myDirY = myMoveY
   }
 
-  myPlayerEl.style.left = (parseInt(myPlayerEl.style.left) + myMoveX * myMoveSpeed) + 'px'
-  myPlayerEl.style.top  = (parseInt(myPlayerEl.style.top)  + myMoveY * myMoveSpeed) + 'px'
+  // work out where the player WOULD end up
+  let myNewLeft = parseInt(myPlayerEl.style.left) + myMoveX * myMoveSpeed
+  let myNewTop  = parseInt(myPlayerEl.style.top)  + myMoveY * myMoveSpeed
+
+  // keep the player on screen
+  myNewLeft = Math.max(0, Math.min(myNewLeft, window.innerWidth - 100))
+  myNewTop  = Math.max(0, Math.min(myNewTop,  window.innerHeight - 80))
+
+  myPlayerEl.style.left = myNewLeft + 'px'
+  myPlayerEl.style.top  = myNewTop + 'px'
 }
 
 //checks hits, if two objects hit returns myHitOther(x,y) true
@@ -114,11 +122,11 @@ function myDoGravity(){
     let myBulletTop = parseFloat(myBulletEl.style.top)
     myBulletEl.style.top = (myBulletTop + myGravity) + 'px'
 
-    if (myBulletTop > window.innerHeight - 90) {
+    if (myBulletTop > window.innerHeight) {
       myResetBullet(myId)
     }
+    }
   }
-}
 
 //Automatically do gravity and check for collisions
 function myAuto(){
@@ -209,9 +217,7 @@ function myDash() {
 <title>Space Beetle</title>
 
 <!-- Basic Movement. wasd = up, left, down, right -->
-<body id="myBody" style="background-repeat:repeat; background-size: 40%" background="images/StarryBack.png"  onkeydown="{
-
-}">
+<body id="myBody" style="overflow:hidden; background-repeat:repeat; background-size: 40%" background="images/StarryBack.png">
 
 <div id="myMenu" style="position:absolute; left:0; top:0; width:100%; height:100%; background:black; color:white; text-align:center; z-index:10">
   <h1>Choose Difficulty</h1>
