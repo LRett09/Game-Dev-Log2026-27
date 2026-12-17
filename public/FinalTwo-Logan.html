@@ -93,7 +93,7 @@ function myDoGravity(){
     let myBulletTop = parseFloat(myBulletEl.style.top)
     myBulletEl.style.top = (myBulletTop + myGravity) + 'px'
 
-    if (myBulletTop > window.innerHeight){
+    if (myBulletTop > window.innerHeight - 90) {
       myResetBullet(myId)
     }
   }
@@ -143,7 +143,7 @@ function myAddBullet(){
 function myMakeHarder(){
   myTicks += 1
 
-  myGravity = Math.min(myGravity + mySettings.speedUp, 15)
+  myGravity = Math.min(myGravity + mySettings.speedUp, 15000)
 
   if (myTicks % mySettings.bulletEvery == 0 && myBullets.length < mySettings.maxBullets){
     myAddBullet()
