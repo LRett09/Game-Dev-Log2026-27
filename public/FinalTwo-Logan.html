@@ -7,8 +7,8 @@
 	let myClock
 	let myBullets = []; let myBulletCount = 0
 	let myTicks = 0; let mySeconds = 0; let mySecondsClock
-	let myDashReady = true; let myDashing = false; let myDashDistance = 250
-	let myDirX = 0; let myDirY = -1
+	let myDashReady = true; let myDashing = false; let myDashDistance = 250; let myMoveSpeed = 5
+	let myDirX = 0; let myDirY = -1; let myKeys = {}
 	let mySettings
 	let myDifficulties = {
 		easy:   { health: 8, gravity: 2, speedUp: 0.003, bulletEvery: 300, maxBullets: 6,  dashCooldown: 2000 },
@@ -48,6 +48,27 @@ function myStartGame(myLevel){
   myAddBullet()
   myTimeTracker()
   myAuto()
+}
+
+//Moves the player based on which keys are currently held down
+function myMovePlayer(){
+  let myPlayerEl = document.getElementById('myPlayer')
+  let myMoveX = 0
+  let myMoveY = 0
+
+  if (myKeys['d']) { myMoveX += 1 }
+  if (myKeys['a']) { myMoveX -= 1 }
+  if (myKeys['s']) { myMoveY += 1 }
+  if (myKeys['w']) { myMoveY -= 1 }
+
+  // remember the last direction you were moving, so the dash knows where to go
+  if (myMoveX != 0 || myMoveY != 0){
+    myDirX = myMoveX
+    myDirY = myMoveY
+  }
+
+  myPlayerEl.style.left = (parseInt(myPlayerEl.style.left) + myMoveX * myMoveSpeed) + 'px'
+  myPlayerEl.style.top  = (parseInt(myPlayerEl.style.top)  + myMoveY * myMoveSpeed) + 'px'
 }
 
 //checks hits, if two objects hit returns myHitOther(x,y) true
@@ -104,6 +125,7 @@ function myAuto(){
   clearInterval(myClock)
   myClock = setInterval(function() {
       myDoGravity()
+	  myMovePlayer()
       myCheckHit() 
 	  myMakeHarder()
   }, 20)
@@ -189,22 +211,6 @@ function myDash() {
 <!-- Basic Movement. wasd = up, left, down, right -->
 <body id="myBody" style="background-repeat:repeat; background-size: 40%" background="images/StarryBack.png"  onkeydown="{
 
-   if (event.key == 'd') { 
-     document.getElementById('myPlayer').style.left = parseInt(document.getElementById('myPlayer').style.left) + 10 + 'px'
-   }   
-
-   if (event.key == 's') { 
-      document.getElementById('myPlayer').style.top = parseInt(document.getElementById('myPlayer').style.top) + 10 + 'px'
-   }  
-   
-   if (event.key == 'w') {  
-      document.getElementById('myPlayer').style.top = parseInt(document.getElementById('myPlayer').style.top) - 10 + 'px'
-   }     
-   
-   if (event.key == 'a') { 
-      document.getElementById('myPlayer').style.left = parseInt(document.getElementById('myPlayer').style.left) - 10 + 'px'
-   }  
-
 }">
 
 <div id="myMenu" style="position:absolute; left:0; top:0; width:100%; height:100%; background:black; color:white; text-align:center; z-index:10">
@@ -230,13 +236,19 @@ Dash cooldown (ms): <input id="myCustomDashCool" type="number" value="4000"><br>
 
 <script>
 
-//Tracking what direction you last moved in and triggering the dash
+//When a key goes down, mark it as held. When it comes up, mark it as not held.
 document.addEventListener('keydown', function(event){
-  if (event.key == 'd') { myDirX = 1;  myDirY = 0 }
-  if (event.key == 'a') { myDirX = -1; myDirY = 0 }
-  if (event.key == 's') { myDirX = 0;  myDirY = 1 }
-  if (event.key == 'w') { myDirX = 0;  myDirY = -1 }
+  myKeys[event.key.toLowerCase()] = true
   if (event.key == ' ') { myDash() }
+})
+
+document.addEventListener('keyup', function(event){
+  myKeys[event.key.toLowerCase()] = false
+})
+
+//if the window loses focus while you're holding a key, the keyup never arrives, so clear everything
+window.addEventListener('blur', function(){
+  myKeys = {}
 })
 </script>
 
