@@ -108,6 +108,10 @@ function myCheckHit(){
 		if (myGhost == false) {
 			myHealth -= 1
 	  		myIFrame()
+				if (myHealth <= 0) {
+				  	setTimeout(() => {
+   				 	document.getElementById('myBody').style = show
+  					}, 3000) }
 		} } }
   
 	  if (myScrapActive && myHitOther('myPlayer', 'myScrap')) {
