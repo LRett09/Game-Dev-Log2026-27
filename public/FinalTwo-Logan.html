@@ -6,6 +6,7 @@
 	let myGravity = 3
 	let myClock
 	let myBullets = []; let myBulletCount = 0
+	let myScrap = []; let myScrapCount = 0
 	let myTicks = 0; let mySeconds = 0; let mySecondsClock
 	let myDashReady = true; let myDashing = false; let myDashDistance = 250; let myMoveSpeed = 5
 	let myDirX = 0; let myDirY = -1; let myKeys = {}
@@ -49,6 +50,7 @@ function myStartGame(myLevel){
   myAddBullet()
   myTimeTracker()
   myAuto()
+  myScrapSpawner()
 }
 
 //Moves the player based on which keys are currently held down
@@ -107,6 +109,13 @@ function myCheckHit(){
 			myHealth -= 1
 	  		myIFrame()
 		} } }
+  
+	for (let myId of myScrap){
+    if ( myHitOther('myPlayer', myId) ){
+      myScrapTotal ++
+	  myDespawnScrap()
+		} } 
+
 
   document.getElementById('myHealth').innerHTML = myHealth
 
@@ -224,6 +233,21 @@ function myDash() {
     myDashReady = true
     document.getElementById('myDashStatus').innerHTML = 'Dash: READY'
   }, mySettings.dashCooldown)
+}
+
+function myScrapSpawner() {
+	  let myNewScrap = document.createElement('img')
+  myNewScrap.id = 'myScrap' + myScrapCount
+  myNewScrap.src = 'images/ScrapFlower.gif'
+  myNewScrap.style.position = 'absolute'
+  myNewScrap.style.width = '80px'
+  myNewScrap.style.height = '80px'
+  document.body.appendChild(myNewScrap)
+  myScraps.push(myNewScrap.id)
+}
+
+function myDespawnScrap() {
+
 }
 
 </script>
