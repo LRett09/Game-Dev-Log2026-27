@@ -10,6 +10,7 @@
 	let myDashReady = true; let myDashing = false; let myDashDistance = 250; let myMoveSpeed = 5
 	let myDirX = 0; let myDirY = -1; let myKeys = {}
 	let mySettings
+	let myGhost = false; let myInvincibility
 	let myDifficulties = {
 		easy:   { health: 8, gravity: 2, speedUp: 0.003, bulletEvery: 300, maxBullets: 6,  dashCooldown: 2000 },
 		normal: { health: 5, gravity: 3, speedUp: 0.005, bulletEvery: 200, maxBullets: 10, dashCooldown: 3000 },
@@ -100,8 +101,10 @@ function myHitOther(my1,my2){
 //Checks if two things have hit eachother and handles health
 function myCheckHit(){
   for (let myId of myBullets){
-    if ( myHitOther('myPlayer', myId) && myDashing == false ){
+    if ( myHitOther('myPlayer', myId) && myDashing == false && myGhost == false){
       myHealth -= 1
+  	  myImg01.style.opacity = "0.5"
+	  myIFrame()
       myResetBullet(myId)
     }
   }
@@ -113,6 +116,13 @@ function myCheckHit(){
 	clearInterval(mySecondsClock)
     document.getElementById('myHealth').innerHTML = 'OUT OF HEALTH. GAME OVER.'
   }
+}
+
+//Make it so that the player can't take damage for a second after being hit by an attack
+function myIFrame() {
+	  myInvincibility = setInterval(function () {
+      let myGhost = true
+  }, 1000; return)
 }
 
 //Send all bullets downwards towards the player, respawns them if they reach the bottom
