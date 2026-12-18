@@ -6,7 +6,7 @@
 	let myGravity = 3
 	let myClock
 	let myBullets = []; let myBulletCount = 0
-	let myScrapActive = false; let myScrapTotal = 0
+	let myScrapActive = false; let myScrapTotal = 0; let myScrapTimer
 	let myTicks = 0; let mySeconds = 0; let mySecondsClock
 	let myDashReady = true; let myDashing = false; let myDashDistance = 250; let myMoveSpeed = 5
 	let myDirX = 0; let myDirY = -1; let myKeys = {}
@@ -43,6 +43,7 @@ function myStartGame(myLevel){
     mySettings = myDifficulties[myLevel]
   }
 
+  myResetGame() 
   myHealth = mySettings.health
   myGravity = mySettings.gravity
   document.getElementById('myMenu').style.display = 'none'
@@ -50,7 +51,40 @@ function myStartGame(myLevel){
   myAddBullet()
   myTimeTracker()
   myAuto()
-  setTimeout(myScrapSpawner, 15000)
+  myScrapTimer = setTimeout(myScrapSpawner, 15000)
+}
+
+//resets the playing field for a new round after a loss
+function myResetGame() {
+  // remove the old bullets from the page, then empty the list
+  for (let myId of myBullets) {
+    document.getElementById(myId).remove()
+  }
+  myBullets = []
+  myBulletCount = 0
+
+  // remove leftover scrap and cancel any scrap that was waiting to spawn
+  clearTimeout(myScrapTimer)
+  if (myScrapActive) {
+    document.getElementById('myScrap').remove()
+    myScrapActive = false
+  }
+
+  // reset the counters and the things the player sees
+  myTicks = 0
+  mySeconds = 0
+  document.getElementById('myTime').innerHTML = 0
+  myDashReady = true
+  myDashing = false
+  myGhost = false
+  document.getElementById('myDashStatus').innerHTML = 'Dash: READY'
+
+  // put the player back at the start
+  let myPlayerEl = document.getElementById('myPlayer')
+  myPlayerEl.style.left = '900px'
+  myPlayerEl.style.top = '400px'
+  myPlayerEl.style.filter = 'none'
+  myPlayerEl.style.opacity = 1
 }
 
 //Moves the player based on which keys are currently held down
@@ -258,12 +292,12 @@ function myScrapSpawner() {
 function myDespawnScrap() {
   document.getElementById('myScrap').remove()
   myScrapActive = false
-  setTimeout(myScrapSpawner, 10000 + Math.random() * 5000)
+  myScrapTimer = setTimeout(myScrapSpawner, 10000 + Math.random() * 5000)
 }
 
 //After death, return to the menu to begin a new round
 function myReturnMenu() {
-	document.getElementById('myMenu').style.display = 'show'
+	document.getElementById('myMenu').style = 'block'
 }
 
 </script>
