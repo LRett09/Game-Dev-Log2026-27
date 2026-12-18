@@ -101,13 +101,13 @@ function myHitOther(my1,my2){
 //Checks if two things have hit eachother and handles health
 function myCheckHit(){
   for (let myId of myBullets){
-    if ( myHitOther('myPlayer', myId) && myDashing == false && myGhost == false){
-      myHealth -= 1
-  	  myImg01.style.opacity = "0.5"
-	  myIFrame()
+    if ( myHitOther('myPlayer', myId) && myDashing == false){
       myResetBullet(myId)
-    }
-  }
+		if (myGhost == false) {
+			myHealth -= 1
+  	 	 	myImg01.style.opacity = "0.5"
+	  		myIFrame()
+		} } }
 
   document.getElementById('myHealth').innerHTML = myHealth
 
