@@ -109,9 +109,7 @@ function myCheckHit(){
 			myHealth -= 1
 	  		myIFrame()
 				if (myHealth <= 0) {
-				  	setTimeout(() => {
-   				 	document.getElementById('myMenu').style.display = 'show'
-  					}, 3000) }
+				  	setTimeout(myReturnMenu, 3000) }
 		} } }
   
 	  if (myScrapActive && myHitOther('myPlayer', 'myScrap')) {
@@ -261,6 +259,11 @@ function myDespawnScrap() {
   document.getElementById('myScrap').remove()
   myScrapActive = false
   setTimeout(myScrapSpawner, 10000 + Math.random() * 5000)
+}
+
+//After death, return to the menu to begin a new round
+function myReturnMenu() {
+	document.getElementById('myMenu').style.display = 'show'
 }
 
 </script>
