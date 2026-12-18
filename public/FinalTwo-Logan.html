@@ -6,7 +6,7 @@
 	let myGravity = 3
 	let myClock
 	let myBullets = []; let myBulletCount = 0
-	let myScrap = []; let myScrapCount = 0
+	let myScrapActive = false; let myScrapTotal = 0
 	let myTicks = 0; let mySeconds = 0; let mySecondsClock
 	let myDashReady = true; let myDashing = false; let myDashDistance = 250; let myMoveSpeed = 5
 	let myDirX = 0; let myDirY = -1; let myKeys = {}
@@ -50,7 +50,7 @@ function myStartGame(myLevel){
   myAddBullet()
   myTimeTracker()
   myAuto()
-  myScrapSpawner()
+  setTimeout(myScrapSpawner, 15000)
 }
 
 //Moves the player based on which keys are currently held down
@@ -110,11 +110,11 @@ function myCheckHit(){
 	  		myIFrame()
 		} } }
   
-	for (let myId of myScrap){
-    if ( myHitOther('myPlayer', myId) ){
-      myScrapTotal ++
-	  myDespawnScrap()
-		} } 
+	  if (myScrapActive && myHitOther('myPlayer', 'myScrap')) {
+    myScrapTotal += 1
+	document.getElementById('myScrapDisplay').innerHTML = 'Scrap: ' + myScrapTotal
+    myDespawnScrap()
+  }
 
 
   document.getElementById('myHealth').innerHTML = myHealth
@@ -126,7 +126,6 @@ function myCheckHit(){
   }
 }
 
-//NOT CURRENTLY WORKING
 //Make it so that the player can't take damage for a second after being hit by an attack
 function myIFrame() {
 	myGhost = true
@@ -235,19 +234,29 @@ function myDash() {
   }, mySettings.dashCooldown)
 }
 
+//spawn scrap at a random point on the play area
 function myScrapSpawner() {
-	  let myNewScrap = document.createElement('img')
-  myNewScrap.id = 'myScrap' + myScrapCount
+  // don't spawn if the game is over or one is already out
+  if (myHealth <= 0 || myScrapActive) return
+
+  let myNewScrap = document.createElement('img')
+  myNewScrap.id = 'myScrap'
   myNewScrap.src = 'images/ScrapFlower.gif'
   myNewScrap.style.position = 'absolute'
   myNewScrap.style.width = '80px'
   myNewScrap.style.height = '80px'
+  myNewScrap.style.left = Math.floor(Math.random() * (window.innerWidth - 80)) + 'px'
+  myNewScrap.style.top  = Math.floor(Math.random() * (window.innerHeight - 80)) + 'px'
   document.body.appendChild(myNewScrap)
-  myScraps.push(myNewScrap.id)
+
+  myScrapActive = true
 }
 
+//remove scrap once picked up and allow for a new one to spawn after 10 seconds
 function myDespawnScrap() {
-
+  document.getElementById('myScrap').remove()
+  myScrapActive = false
+  setTimeout(myScrapSpawner, 10000 + Math.random() * 5000)
 }
 
 </script>
@@ -274,6 +283,7 @@ Dash cooldown (ms): <input id="myCustomDashCool" type="number" value="4000"><br>
 
 <div id="myHealth" style="color:red">5</div>
 <div id="myTime" style="color:yellow">0</div>
+<div id="myScrapDisplay" style="color:orange">Scrap: 0</div>
 <div id="myDashStatus" style="color:cyan">READY</div>
 
 <img id="myPlayer" src="images/myPlayer.gif"  style="position:absolute; width:100px; height:80px; left: 900px; top:400px;">
